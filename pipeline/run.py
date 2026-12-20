@@ -735,11 +735,42 @@ def main() -> None:
 
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
+    save_thumbnails(feed, out.parent / "thumbs")
     out.write_text(json.dumps(feed, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     log(f"Gemt i {out}")
     sheet = out.parent / SHEET_NAME
     write_sheet(rows, sheet)
     log(f"Excel-ark gemt i {sheet}")
+
+
+def save_thumbnails(feed: dict, folder: Path) -> None:
+    """Keep small copies of the cover images: Instagram's image links expire after a few days."""
+    from io import BytesIO
+
+    from PIL import Image
+
+    folder.mkdir(parents=True, exist_ok=True)
+    for old in folder.glob("*.jpg"):
+        old.unlink()
+    saved = 0
+    for section in feed["sections"]:
+        for it in section["items"]:
+            url = it.get("thumbnail") or ""
+            it["thumbnail"] = ""
+            if not url.startswith("http"):
+                continue
+            try:
+                r = requests.get(url, timeout=30, headers={"User-Agent": "Mozilla/5.0"})
+                r.raise_for_status()
+                img = Image.open(BytesIO(r.content)).convert("RGB")
+                img.thumbnail((480, 960))
+                name = re.sub(r"[^A-Za-z0-9_-]", "_", it["id"]) + ".jpg"
+                img.save(folder / name, "JPEG", quality=78, optimize=True, progressive=True)
+                it["thumbnail"] = f"thumbs/{name}"
+                saved += 1
+            except Exception as e:  # a missing cover is fine; the app shows a calm placeholder
+                log(f"  Billede mangler for {it['id']} ({e.__class__.__name__})")
+    log(f"  {saved} billeder gemt")
 
 
 SHEET_COLUMNS = [

@@ -1,65 +1,56 @@
 (() => {
   "use strict";
 
-  // Colors come from the design's six theme colors; new sections borrow the closest one.
-  const THEMES = {
-    satire:      { label: "Satire",          glyph: "☺", cls: "t-music" },
-    spisesteder: { label: "Spisesteder",     glyph: "◒", cls: "t-recipes" },
-    mode:    { label: "Dansk mode",          glyph: "✿", cls: "t-fashion" },
-    videos:  { label: "Virale videoer",      glyph: "▶", cls: "t-videos" },
-    fashion: { label: "Dansk mode",          glyph: "✿", cls: "t-fashion" },
-    recipes: { label: "Trending opskrifter", glyph: "◒", cls: "t-recipes" },
-    home:    { label: "Interiør & hygge",    glyph: "⌂", cls: "t-home" },
-    music:   { label: "Trending musik",      glyph: "♪", cls: "t-music" },
-    weekend: { label: "Weekendidéer",        glyph: "☀", cls: "t-weekend" },
+  // Category labels and color classes. Colors live in styles.css (--cat-*).
+  const CATEGORIES = {
+    satire:      { label: "Satire" },
+    mode:        { label: "Dansk mode" },
+    spisesteder: { label: "Spisesteder" },
+    videos:      { label: "Virale videoer" },
   };
-
   const PLATFORMS = { youtube: "YouTube", instagram: "Instagram" };
 
-  function embedUrl(item) {
-    const id = encodeURIComponent(item.video_id);
-    if (item.platform === "instagram") return `https://www.instagram.com/reel/${id}/embed/`;
-    return `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0`;
+  // Saved videos live only in this browser. A copy of each is kept, so they survive the weekly update.
+  const STORE_KEY = "goodvibes.saved.v2";
+  let saved = readSaved();
+  function readSaved() {
+    try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch { return {}; }
   }
-
-  // Likes, saves and hides live only in this browser.
-  const STORE_KEY = "goodvibes.v1";
-  const store = load();
-  function load() {
-    try {
-      const s = JSON.parse(localStorage.getItem(STORE_KEY)) || {};
-      return { liked: s.liked || {}, saved: s.saved || {}, hidden: s.hidden || {} };
-    } catch {
-      return { liked: {}, saved: {}, hidden: {} };
-    }
+  function writeSaved() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(saved)); } catch { /* private mode */ }
   }
-  function persist() {
-    try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch { /* private mode */ }
-  }
+  try { localStorage.removeItem("goodvibes.v1"); } catch { /* old likes and hides are no longer used */ }
 
   const $ = (id) => document.getElementById(id);
   const feedEl = $("feed");
-  const filtersEl = $("filters");
+  const catsEl = $("categories");
   const template = $("card-template");
-  const player = $("player");
+  const viewer = $("viewer");
 
-  let items = [];
-  let isMock = false;
-  let filter = "all";
+  let feed = { sections: [] };
+  let view = "all";          // "all", a category id, or "saved"
+  let visible = [];          // items in the order they are shown, for "Næste video"
+  let current = null;
 
-  function greeting() {
-    const h = new Date().getHours();
-    if (h < 5) return "Godnat ☾";
-    if (h < 10) return "Godmorgen ☀";
-    if (h < 12) return "God formiddag ☀";
-    if (h < 18) return "God eftermiddag";
-    return "Godaften";
+  // ---------- small helpers
+
+  const catOf = (item) => (CATEGORIES[item.section] ? item.section : "videos");
+
+  function isoWeek(date) {
+    const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+    const day = d.getUTCDay() || 7;
+    d.setUTCDate(d.getUTCDate() + 4 - day);
+    const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+    return Math.ceil(((d - yearStart) / 86400000 + 1) / 7);
   }
 
-  function formatDate(iso) {
-    const d = new Date(iso);
-    if (isNaN(d)) return "";
-    return d.toLocaleDateString("da-DK", { weekday: "long", day: "numeric", month: "long" });
+  function greeting() {
+    const now = new Date();
+    const h = now.getHours();
+    if (h < 5) return "God nat";
+    if (h < 10) return "Godmorgen";
+    if (h >= 18) return "Godaften";
+    return `God ${now.toLocaleDateString("da-DK", { weekday: "long" })}`;
   }
 
   function daysAgo(iso) {
@@ -68,116 +59,175 @@
     const days = Math.floor((Date.now() - d) / 86400000);
     if (days <= 0) return "I dag";
     if (days === 1) return "I går";
-    return `For ${days} dage siden`;
+    return d.toLocaleDateString("da-DK", { weekday: "long" }).replace(/^./, (c) => c.toUpperCase());
   }
 
-  function duration(sec) {
-    if (!sec) return "";
-    const m = Math.floor(sec / 60), s = sec % 60;
-    return `${m}:${String(s).padStart(2, "0")}`;
+  function metaParts(item) {
+    return [item.creator, daysAgo(item.published_at)].filter(Boolean);
   }
 
-  function renderFilters() {
-    const present = [...new Set(items.map((i) => i.section))].filter((s) => THEMES[s]);
-    const options = [["all", "Alle"], ...present.map((s) => [s, THEMES[s].label]), ["saved", "Gemte"]];
-    filtersEl.replaceChildren(...options.map(([id, label]) => {
+  function fillMeta(el, item, withCategory) {
+    const cat = catOf(item);
+    el.className = el.className.replace(/\bc-\w+/g, "").trim() + ` c-${cat}`;
+    const dot = document.createElement("span");
+    dot.className = "dot";
+    const text = document.createElement("span");
+    text.textContent = (withCategory ? [CATEGORIES[cat].label, ...metaParts(item)] : metaParts(item)).join(" · ");
+    el.replaceChildren(dot, text);
+  }
+
+  function setSaveButton(btn, item) {
+    const on = !!saved[item.id];
+    btn.setAttribute("aria-pressed", String(on));
+    btn.querySelector("span").textContent = on ? "Gemt" : "Gem";
+    btn.setAttribute("aria-label", on ? `Fjern ${item.title} fra gemte` : `Gem ${item.title}`);
+  }
+
+  function toggleSave(item) {
+    if (saved[item.id]) delete saved[item.id];
+    else saved[item.id] = { ...item, saved_at: Date.now() };
+    writeSaved();
+    document.querySelectorAll(`[data-save-id="${CSS.escape(item.id)}"]`).forEach((b) => setSaveButton(b, item));
+    if (current && current.id === item.id) setSaveButton($("viewer-save"), item);
+    updateSavedToggle();
+  }
+
+  // ---------- rendering
+
+  function allItems() {
+    return feed.sections.flatMap((s) => (s.items || []).map((i) => ({ ...i, section: i.section || s.id })));
+  }
+
+  function sectionsWithItems() {
+    return feed.sections.filter((s) => (s.items || []).length);
+  }
+
+  function renderCategories() {
+    const options = [["all", "Alle"], ...sectionsWithItems().map((s) => [s.id, CATEGORIES[s.id]?.label || s.label])];
+    catsEl.replaceChildren(...options.map(([id, label]) => {
       const b = document.createElement("button");
       b.type = "button";
-      b.className = "chip";
+      b.className = "pill pill-quiet";
       b.textContent = label;
-      b.setAttribute("aria-pressed", String(id === filter));
-      b.addEventListener("click", () => { filter = id; renderFilters(); renderFeed(); });
+      b.setAttribute("aria-pressed", String(view === id));
+      b.addEventListener("click", () => setView(id));
       return b;
     }));
   }
 
-  function visibleItems() {
-    return items.filter((i) => {
-      if (store.hidden[i.id]) return false;
-      if (filter === "saved") return !!store.saved[i.id];
-      if (filter === "all") return true;
-      return i.section === filter;
-    });
+  function updateSavedToggle() {
+    const t = $("saved-toggle");
+    t.setAttribute("aria-pressed", String(view === "saved"));
   }
 
   function makeCard(item) {
-    const theme = THEMES[item.section] || THEMES.videos;
     const node = template.content.firstElementChild.cloneNode(true);
-    node.classList.add(theme.cls);
+    const cat = catOf(item);
+    node.classList.add(`c-${cat}`);
+
     const img = node.querySelector("img");
     if (item.thumbnail) {
       img.referrerPolicy = "no-referrer";
       img.addEventListener("error", () => img.remove());
       img.src = item.thumbnail;
     } else img.remove();
-    node.querySelector(".tag").textContent = `${theme.glyph} ${theme.label}`;
-    node.querySelector(".card-title").textContent = item.title;
+
+    fillMeta(node.querySelector(".card-meta"), item, view === "saved");
+    const open = node.querySelector(".card-open");
+    open.textContent = item.title;
+    open.addEventListener("click", () => openViewer(item));
+
     const note = node.querySelector(".card-note");
     if (item.note) note.textContent = item.note; else note.remove();
-    node.querySelector(".card-meta").textContent =
-      [PLATFORMS[item.platform], daysAgo(item.published_at), duration(item.duration)].filter(Boolean).join(" · ");
 
-    const like = node.querySelector(".like");
     const save = node.querySelector(".save");
-    like.setAttribute("aria-pressed", String(!!store.liked[item.id]));
-    save.setAttribute("aria-pressed", String(!!store.saved[item.id]));
-
-    node.querySelector(".card-open").addEventListener("click", () => openPlayer(item));
-    like.addEventListener("click", () => {
-      toggle("liked", item.id);
-      like.setAttribute("aria-pressed", String(!!store.liked[item.id]));
-    });
-    save.addEventListener("click", () => {
-      toggle("saved", item.id);
-      save.setAttribute("aria-pressed", String(!!store.saved[item.id]));
-      if (filter === "saved") renderFeed();
-    });
-    node.querySelector(".hide").addEventListener("click", () => {
-      store.hidden[item.id] = Date.now();
-      persist();
-      node.classList.add("leaving");
-      const done = () => { renderFeed(); };
-      if (matchMedia("(prefers-reduced-motion: reduce)").matches) done();
-      else setTimeout(done, 240);
-    });
+    save.dataset.saveId = item.id;
+    setSaveButton(save, item);
+    save.addEventListener("click", () => toggleSave(item));
     return node;
   }
 
-  function toggle(kind, id) {
-    if (store[kind][id]) delete store[kind][id];
-    else store[kind][id] = Date.now();
-    persist();
+  function grid(items) {
+    const g = document.createElement("div");
+    g.className = "grid";
+    g.append(...items.map(makeCard));
+    return g;
   }
 
-  function renderFeed() {
-    const list = visibleItems();
-    feedEl.replaceChildren(...list.map(makeCard));
-    const empty = list.length === 0;
-    $("empty").hidden = !empty;
-    if (empty) {
-      if (filter === "saved") {
-        $("empty-title").textContent = "Intet gemt endnu";
-        $("empty-text").textContent = "Tryk på bogmærket på et kort for at gemme det til senere.";
-      } else {
-        $("empty-title").textContent = "Her er stille lige nu";
-        $("empty-text").textContent = "Kig forbi igen på mandag, så er der nye trends.";
+  function emptyState(title, text) {
+    const box = document.createElement("div");
+    box.className = "empty";
+    const h = document.createElement("h2");
+    h.className = "heading-1";
+    h.textContent = title;
+    const p = document.createElement("p");
+    p.className = "intro";
+    p.textContent = text;
+    box.append(h, p);
+    return box;
+  }
+
+  function render() {
+    const blocks = [];
+    if (view === "saved") {
+      visible = Object.values(saved).sort((a, b) => b.saved_at - a.saved_at);
+      blocks.push(visible.length
+        ? grid(visible)
+        : emptyState("Intet gemt endnu", "Tryk på Gem ved en video, så ligger den her, også når ugen er gået."));
+    } else if (view === "all") {
+      const secs = sectionsWithItems();
+      visible = [];
+      for (const s of secs) {
+        const items = s.items.map((i) => ({ ...i, section: i.section || s.id }));
+        visible.push(...items);
+        const wrap = document.createElement("section");
+        const title = document.createElement("h2");
+        title.className = `heading-1 section-title c-${s.id}`;
+        const dot = document.createElement("span");
+        dot.className = "dot";
+        title.append(dot, document.createTextNode(CATEGORIES[s.id]?.label || s.label));
+        wrap.append(title, grid(items));
+        blocks.push(wrap);
       }
+      if (!secs.length) blocks.push(emptyState("Her er stille lige nu", "Kig forbi igen på mandag, så er der en ny udgave."));
+    } else {
+      visible = allItems().filter((i) => i.section === view);
+      blocks.push(grid(visible));
     }
-    const hiddenCount = items.filter((i) => store.hidden[i.id]).length;
-    $("restore").hidden = hiddenCount === 0;
+    feedEl.replaceChildren(...blocks);
+    $("end").hidden = view === "saved" || !visible.length;
+    if (view !== "saved" && visible.length) {
+      $("end-title").textContent = view === "all" ? "Det var alt for denne uge" : `Det var ugens ${CATEGORIES[view]?.label.toLowerCase() || "udvalg"}`;
+      $("end-text").textContent = "Nye videoer kommer mandag morgen.";
+    }
   }
 
-  function openPlayer(item) {
-    const theme = THEMES[item.section] || THEMES.videos;
-    const tag = $("player-tag");
-    tag.className = `tag ${theme.cls}`;
-    tag.textContent = `${theme.glyph} ${theme.label}`;
-    $("player-title").textContent = item.title;
-    $("player-note").textContent = item.note || "";
-    const frame = $("player-frame");
+  function setView(id) {
+    view = id;
+    renderCategories();
+    updateSavedToggle();
+    render();
+    const bar = $("catbar");
+    if (bar.getBoundingClientRect().top <= 0) window.scrollTo({ top: bar.offsetTop - 1, behavior: "instant" });
+  }
+
+  // ---------- viewer
+
+  function embedUrl(item) {
+    const id = encodeURIComponent(item.video_id);
+    if (item.platform === "youtube") return `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0`;
+    return `https://www.instagram.com/reel/${id}/embed/`;
+  }
+
+  function openViewer(item) {
+    current = item;
+    fillMeta($("viewer-meta"), item, true);
+    $("viewer-title").textContent = item.title;
+    $("viewer-note").textContent = item.note || "";
+    const frame = $("viewer-frame");
     frame.replaceChildren();
-    frame.dataset.platform = item.platform || "youtube";
-    const link = $("player-link");
+    frame.className = "viewer-frame" + (item.platform === "youtube" ? " youtube" : "");
+    const link = $("viewer-link");
     if (item.video_id) {
       const iframe = document.createElement("iframe");
       iframe.src = embedUrl(item);
@@ -185,56 +235,63 @@
       iframe.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
       iframe.allowFullscreen = true;
       frame.append(iframe);
-      frame.hidden = false;
+    } else {
+      frame.classList.add("empty");
+    }
+    if (item.url) {
       link.href = item.url;
       link.textContent = `Åbn på ${PLATFORMS[item.platform] || "nettet"}`;
       link.hidden = false;
-    } else {
-      frame.hidden = true;
-      link.hidden = true;
-    }
-    player.showModal();
+    } else link.hidden = true;
+    setSaveButton($("viewer-save"), item);
+    const idx = visible.findIndex((i) => i.id === item.id);
+    $("viewer-next").hidden = idx < 0 || idx >= visible.length - 1;
+    if (!viewer.open) viewer.showModal();
+    $("viewer-title").focus({ preventScroll: true });
+    viewer.scrollTop = 0;
   }
 
-  function closePlayer() {
-    player.close();
-  }
-  player.addEventListener("close", () => $("player-frame").replaceChildren());
-  player.addEventListener("click", (e) => { if (e.target === player) closePlayer(); });
-  $("player-close").addEventListener("click", closePlayer);
-
-  $("restore").addEventListener("click", () => {
-    store.hidden = {};
-    persist();
-    renderFeed();
+  viewer.addEventListener("close", () => { $("viewer-frame").replaceChildren(); current = null; });
+  viewer.addEventListener("click", (e) => { if (e.target === viewer) viewer.close(); });
+  $("viewer-close").addEventListener("click", () => viewer.close());
+  $("viewer-save").addEventListener("click", () => current && toggleSave(current));
+  $("viewer-next").addEventListener("click", () => {
+    const idx = visible.findIndex((i) => i.id === current?.id);
+    if (idx >= 0 && idx < visible.length - 1) openViewer(visible[idx + 1]);
   });
+
+  $("saved-toggle").addEventListener("click", () => setView(view === "saved" ? "all" : "saved"));
+
+  // Thin line under the category bar once it sticks to the top.
+  const sentinel = document.createElement("div");
+  $("catbar").before(sentinel);
+  new IntersectionObserver(([e]) => $("catbar").classList.toggle("stuck", !e.isIntersecting)).observe(sentinel);
+
+  // ---------- start
 
   async function init() {
     $("greeting").textContent = greeting();
     try {
       const res = await fetch("feed.json", { cache: "no-cache" });
-      const feed = await res.json();
-      isMock = !!feed.mock;
-      items = (feed.sections || []).flatMap((s) =>
-        (s.items || []).map((i) => ({ ...i, section: i.section || s.id })));
-      const updated = formatDate(feed.generated_at);
-      $("updated").textContent = updated ? `Opdateret ${updated}` : "";
+      feed = await res.json();
+      feed.sections = feed.sections || [];
+      const made = new Date(feed.generated_at);
+      if (!isNaN(made)) {
+        $("edition").textContent = `Uge ${isoWeek(made)}`;
+        $("updated").textContent = `Udvalgt ${made.toLocaleDateString("da-DK", { weekday: "long", day: "numeric", month: "long" })}`;
+      }
       if (feed.sheet) {
         const a = $("sheet-link");
         a.href = feed.sheet;
         a.hidden = false;
       }
+      if (feed.mock) $("intro").textContent = "Det her er eksempler. Den første rigtige udgave kommer snart.";
     } catch {
-      items = [];
-      $("updated").textContent = "Feedet kunne ikke hentes. Prøv igen om lidt.";
+      feed = { sections: [] };
+      $("intro").textContent = "Udgaven kunne ikke hentes lige nu. Prøv igen om lidt.";
     }
-    if (isMock) {
-      const n = $("notice");
-      n.textContent = "Det her er eksempler. De rigtige trends kommer efter den første opdatering.";
-      n.hidden = false;
-    }
-    renderFilters();
-    renderFeed();
+    renderCategories();
+    render();
   }
 
   if ("serviceWorker" in navigator) {

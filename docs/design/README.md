@@ -1,114 +1,90 @@
-# Good Vibes Feed
+# Good Vibes Feed — designguide v2
 
-A calm lifestyle app that shows only positive, fun internet trends. The mood is a quiet Sunday morning: soft light, crisp white, plenty of white space and Scandinavian simplicity. It is the opposite of a stressful news feed. Nothing shouts, nothing warns, everything breathes.
+En rolig, moderne app til ugens bedste reels. Den skal føles som at slå op i et godt magasin søndag morgen, ikke som at scrolle i en app, der vil have din opmærksomhed. Den har en begyndelse og en slutning.
 
-Three words guide every choice: **Calm, Warm, Joyful.**
+Fire ord styrer alle valg: **Roligt, luftigt, ærligt, færdigt.**
 
-This system replaces the Lovable PDF design guide (v1.0, 2026). Values are copied exactly from it. Where the PDF contradicted itself, the choice made here is listed under Review notes at the end.
+Roligt betyder dæmpede naturfarver, ingen tal, der presser, og ingen blinkende ting. Luftigt betyder store marginer, få elementer pr. skærm og ét fokus ad gangen. Ærligt betyder ingen likes, ingen visningstal i appen og ingen skjulte algoritmer: brugeren kan se, hvorfor noget er med. Færdigt betyder, at feedet slutter, og at slutningen er en god ting.
 
-## How to use this system
+Denne guide erstatter v1 (Lovable-PDF'en). Værdierne står i `tokens.json` og skal kopieres præcist.
 
-Read this README first, then `tokens.json` for exact values. The guide covers the look only. How the app works (navigation, buttons, gestures, features) is up to the builder, as long as it keeps this style and mood.
+## Sprog og tone
 
-## Voice and content
+Al tekst er på dansk. Kort, varm og hverdagsagtig, som en ven, der viser dig noget godt. Ingen udråbstegn, ingen hastværk, ingen tal, der skaber pres.
 
-All text the user sees is in Danish. Write short, warm and plain, like a friend telling you something nice. No exclamation marks, no urgency, no numbers that create pressure.
-
-| Good | Avoid |
+| Godt | Undgå |
 | --- | --- |
-| Godmorgen, Ida ☀ | Du har 12 ulæste! |
-| Kanelsnegle på 30 minutter | VIRALT: Du vil ikke tro det her |
-| Pak kurven, cyklen og en termokande kaffe. | Breaking, nyheder, advarsler |
+| God søndag. Her er ugens udvalg. | Du har 12 nye videoer! |
+| Det var alt for denne uge. | Indlæs flere |
+| Gem til senere | Like, del, følg |
 
-## Color
+## Farver
 
-Near-white neutrals with the faintest warm cast. No beige blocks, no pastels, no harsh warning reds.
+Lyse, varme neutrale toner i lys tilstand og en dyb, blød nat i mørk tilstand. Appen følger telefonens indstilling (`prefers-color-scheme`).
 
-The **accent** (Clay #B4552F) is the only accent color. It appears once per view: on the active filter or the main action. Text on it is always white (`on-accent`), never Ink.
+**Accent** (Skov #3F5E4C, i mørk tilstand Salvie #A9C7B2) er den eneste accentfarve. Den bruges én gang pr. visning: på den valgte kategori, på hovedknappen i en åben video, og på et gemt bogmærke.
 
-| Token | Hex | Use |
-| --- | --- | --- |
-| `bg` | #FAF9F7 | App background |
-| `surface` | #FFFFFF | Cards, sheets, inputs |
-| `muted` | #F2F1ED | Chips, muted blocks |
-| `border` | #E4E2DC | 1px borders, dividers |
-| `text-2` | #6B6965 | Secondary text, icons |
-| `text` | #1C1B19 | Primary text, headings |
-| `accent` | #B4552F | Main action, active state, likes |
-| `accent-soft` | #F1E3D8 | Selected states, highlights |
+Hver kategori har én farve. Den bruges kun til en lille prik og kategoriens navn, aldrig som stor flade.
 
-### Theme colors
-
-Each content theme has one earthy color from the same warm soil family. They are close cousins, not opposites. Use them only as the solid tag fill and the 4px card stripe, never as large backgrounds. Each theme also has one glyph, shown in its tag.
-
-| Theme (Danish label) | Glyph | Token | Fill | Text on it |
-| --- | --- | --- | --- | --- |
-| Virale videoer | ▶ | `theme-videos` | #A85433 Rust | #FFFFFF |
-| Dansk mode | ✿ | `theme-fashion` | #96603C Clay brown | #FFFFFF |
-| Trending opskrifter | ◒ | `theme-recipes` | #C08A3E Ochre | #1C1B19 |
-| Interiør & hygge | ⌂ | `theme-home` | #7A5C43 Walnut | #FFFFFF |
-| Trending musik | ♪ | `theme-music` | #7D6B3F Olive | #FFFFFF |
-| Weekendidéer | ☀ | `theme-weekend` | #5F7A52 Moss | #FFFFFF |
-
-All tag text pairs pass 4.5:1 contrast.
-
-## Typography
-
-Headings use **Fraunces** (Google Fonts, serif, optical size auto). Body and labels use **Inter** (Google Fonts, sans-serif). Load both from Google Fonts. Text color is `text`, secondary text is `text-2`. Keep lines under 65 characters.
-
-| Style | Font | Size / line height | Weight |
+| Kategori | Token | Lys | Mørk |
 | --- | --- | --- | --- |
-| display | Fraunces | 48 / 56, letter-spacing −0.01em | 500 |
-| heading-1 | Fraunces | 32 / 40 | 500 |
-| heading-2 | Fraunces | 24 / 32 | 500 |
-| heading-3 (card title) | Fraunces | 18 / 24 | 500 |
-| body-lg | Inter | 17 / 28 | 400 |
-| body | Inter | 15 / 24 | 400 |
-| small | Inter | 13 / 20 | 400 |
-| card-note | Inter | 12 / 18 | 400 |
-| label | Inter | 11 / 16, letter-spacing 0.04em | 500 |
-| button | Inter | 15 / 20 | 600 |
+| Satire | `cat-satire` | #5E5A86 Lavendel | #B9B4E0 |
+| Dansk mode | `cat-mode` | #8E5550 Rosé | #E2B3AE |
+| Spisesteder | `cat-spisesteder` | #7A5A1E Okker | #E0C083 |
+| Virale videoer | `cat-videos` | #3F5E4C Salvie | #A9C7B2 |
 
-## Spacing, shapes and motion
+Al tekst består 4,5:1 i begge tilstande.
 
-Spacing runs on a 4px base: `space-1` 4px up to `space-8` 64px.
+## Typografi
 
-| Where | Mobile | Desktop |
-| --- | --- | --- |
-| Screen side padding | 20px | 48px (`space-7`) |
-| Gap between cards | 12–16px | 24px (`space-5`) |
-| Card padding | 16px (`space-4`) | 16px |
-| Section gap | 48px (`space-7`) | 48px |
-| Top or bottom bar height | 64px (`space-8`) | 64px |
+Overskrifter bruger **Fraunces** i vægt 400, så de føles bløde og ikke råber. Brødtekst og knapper bruger **Inter**. Begge hentes fra Google Fonts. Hold linjer under 60 tegn.
 
-Corners: tags and buttons use `radius-full`, cards `radius-lg` (16px), sheets and modals `radius-xl` (24px). Images inside cards inherit the card's radius.
+| Stil | Skrift | Størrelse / linjehøjde | Vægt |
+| --- | --- | --- | --- |
+| display | Fraunces | 40 / 46, −0,02em | 400 |
+| heading-1 | Fraunces | 28 / 34 | 400 |
+| heading-2 | Fraunces | 22 / 28 | 400 |
+| heading-3 (korttitel) | Fraunces | 19 / 25 | 400 |
+| body-lg | Inter | 17 / 26 | 400 |
+| body | Inter | 15 / 23 | 400 |
+| meta | Inter | 13 / 18 | 500 |
+| label | Inter | 12 / 16, 0,06em, versaler | 600 |
+| button | Inter | 16 / 20 | 600 |
 
-Shadows are barely there: `shadow-sm` for tags and inputs, `shadow-md` for cards at rest, `shadow-lg` for sheets and raised cards. Borders are `1px solid` `border`.
+## Knapper og berøring
 
-Motion is slow and soft: `240ms cubic-bezier(0.2, 0.8, 0.2, 1)` for every transition. No bouncing, no flashing.
+Alt, man kan trykke på, er mindst 48 px højt (`tap-min`). Knapper har altid tekst, eventuelt med et ikon foran. Ingen ikon-knapper uden tekst, undtagen Luk (✕) øverst i et ark, som har en skjult tekst for skærmlæsere.
+
+| Knap | Udseende |
+| --- | --- |
+| Primær | `accent` fyld, `on-accent` tekst, `radius-full`. Højst én pr. visning |
+| Rolig | `muted` fyld, `text` tekst, `radius-full` |
+| Kategori-pille | Inaktiv: `muted` fyld. Aktiv: `accent` fyld og `on-accent` tekst |
+
+Der er kun én handling på et kort: **Gem**. Hele kortet åbner videoen. Der er ingen like-knap og ingen skjul-knap.
 
 ## Layout
 
-Mobile (390 × 844): one column. Desktop (1440 × 900): content max width 1120px, centered, in a 3-column grid. The page opens with a greeting in `display` (e.g. "Godmorgen, Ida ☀") above the feed.
+**Mobil (390 × 844):** én kolonne, 24 px sidemargin. Øverst står ugens nummer som label, en hilsen i `display` og én linje intro. Under den ligger kategoribaren, som bliver stående øverst, når man scroller. Så kommer kortene. Feedet slutter med en rolig afslutning: "Det var alt for denne uge."
 
-## Content cards
+**Tablet:** én kolonne, højst 560 px bred, centreret.
 
-One card style for all themes. See the ContentCard component for the full spec.
+**Desktop (1440 × 900):** indhold højst 1080 px, tre kolonner, 32 px mellem kortene.
 
-## Imagery
+## Kort
 
-Photos are warm, bright and natural: daylight, soft whites, wood, linen, food on a plain table, animals at ease, Danish coast and streets. No harsh flash, no dark or moody shots, no text on images. Crop to 4:3 inside cards.
+Reels er lodrette, så billedet er **4:5** (ikke 4:3), med `radius-lg` på alle hjørner og ingen ramme. Under billedet: en metalinje med kategoriens prik og navn, skaberen og dagen, så titlen i `heading-3`, så én linje note i `body` og `text-2`. Til højre for metalinjen sidder Gem-knappen. Kort har ingen skygge og ingen baggrund: de hviler direkte på siden.
 
-## Review notes
+Mangler billedet, vises en `muted` flade i samme form med kategoriens prik i midten.
 
-These are differences found in the Lovable PDF and how this system handles them.
+## Afspiller
 
-| Issue in the PDF | Decision here |
-| --- | --- |
-| The theme color for Danish fashion was also named "Clay", the same name as the accent. | Renamed to "Clay brown" (`theme-fashion`). Values unchanged. |
-| The accent Clay #B4552F and the Rust theme #A85433 are almost the same color (1.1:1 apart), so a Virale videoer tag can look like the accent. | Kept as in the PDF. Worth changing Rust or the accent so the "accent once per view" rule stays clear. |
-| The cover dot, the "Alle" filter on the mobile screen and the layout rules box used a brighter orange and peach that are not in the palette. | Treated as rendering mistakes. Only `accent` and `accent-soft` are used. |
-| The typography page sets small notes at 13/20, but the card spec sets card notes at 12/18. | Both kept: `small` for general notes, `card-note` for the line under a card title. |
-| The images in the mobile and desktop screen mockups did not load. | Imagery rules added above instead. |
-| An example text said "nyheder, der gør dig glad" (news that makes you happy). The app avoids news. | Changed to "trends, der gør dig glad". |
-| Accent text on `accent-soft` is only 3.9:1. | Use Ink text on `accent-soft`, or accent only at 24px+ or for icons. |
+Et tryk på et kort åbner videoen i et ark, der fylder hele skærmen på mobil og er centreret på desktop (`reading-max`, `radius-xl`, `shadow-lg`, `scrim` bagved). Øverst til højre: Luk. Under videoen: titel, note, og to knapper ved siden af hinanden: **Gem** (rolig) og **Åbn på Instagram** (primær). Nederst: **Næste video**, så man kan se ugens udvalg i ro uden at gå tilbage.
+
+## Bevægelse
+
+Langsom og blød: `280ms cubic-bezier(0.2, 0.8, 0.2, 1)` for alle overgange. Arket glider 24 px op og toner frem. Intet hopper, intet blinker, ingen autoplay i feedet. Med Reduce Motion slået til er der ingen bevægelse.
+
+## Billeder
+
+Miniaturebillederne er skabernes egne. Appen gemmer en lille kopi (480 px bred) ved hver ugentlig kørsel, så billederne ikke forsvinder, når Instagrams links udløber.

@@ -1,5 +1,5 @@
 // Offline support: the app shell is cached, feed.json is fetched fresh when online.
-const CACHE = "goodvibes-v1";
+const CACHE = "goodvibes-v2";
 const SHELL = ["./", "index.html", "styles.css", "app.js", "manifest.webmanifest", "icons/icon.svg", "icons/icon-192.png"];
 
 self.addEventListener("install", (e) => {

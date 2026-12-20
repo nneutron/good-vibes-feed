@@ -4,80 +4,94 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Good Vibes Feed</title>
-  <meta name="description" content="Et roligt feed med kun glade, sjove trends.">
-  <meta name="theme-color" content="#FAF9F7">
+  <meta name="description" content="Ugens bedste reels, udvalgt i ro og mag.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#F5F3EE" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#141613" media="(prefers-color-scheme: dark)">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Good Vibes">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500&family=Inter:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400&family=Inter:wght@400;500;600&display=swap">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <main class="page">
-    <header class="intro">
-      <h1 class="display" id="greeting">Godmorgen ☀</h1>
-      <p class="body-lg intro-text">Ugens glade trends, samlet i ro og mag.</p>
+  <div class="page">
+    <header class="masthead">
+      <div class="masthead-row">
+        <span class="label" id="edition">Ugens udgave</span>
+        <button class="pill pill-quiet" id="saved-toggle" type="button" aria-pressed="false">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5h10v15l-5-3.6-5 3.6z"/></svg>
+          <span>Gemte</span>
+        </button>
+      </div>
+      <h1 class="display" id="greeting">Godmorgen</h1>
+      <p class="intro" id="intro">Ugens bedste reels, udvalgt i ro og mag.</p>
     </header>
 
-    <nav class="filters" id="filters" aria-label="Vælg visning"></nav>
+    <nav class="catbar" id="catbar" aria-label="Kategorier">
+      <div class="catbar-inner" id="categories"></div>
+    </nav>
 
-    <p class="notice small" id="notice" hidden></p>
+    <main id="feed" class="feed" aria-live="polite"></main>
 
-    <section class="grid" id="feed" aria-live="polite"></section>
+    <section class="end" id="end" hidden>
+      <div class="end-mark" aria-hidden="true"><span></span></div>
+      <h2 class="heading-1" id="end-title">Det var alt for denne uge</h2>
+      <p class="intro" id="end-text">Nye videoer kommer mandag morgen.</p>
+      <p class="end-links">
+        <span id="updated"></span>
+        <a id="sheet-link" download hidden>Hent ugens liste som Excel-ark</a>
+      </p>
+    </section>
+  </div>
 
-    <div class="empty" id="empty" hidden>
-      <h2 class="heading-2" id="empty-title">Her er stille lige nu</h2>
-      <p class="body" id="empty-text">Kig forbi igen på mandag, så er der nye trends.</p>
-    </div>
-
-    <footer class="footer small">
-      <span id="updated"></span>
-      <button class="link-button" id="restore" type="button" hidden>Vis skjulte igen</button>
-      <a class="link-button" id="sheet-link" download hidden>Hent alle videoer som Excel-ark</a>
-    </footer>
-  </main>
-
-  <dialog class="sheet" id="player" aria-label="Video">
-    <div class="sheet-inner">
-      <div class="player-frame" id="player-frame"></div>
-      <div class="sheet-body">
-        <span class="tag" id="player-tag"></span>
-        <h2 class="heading-2" id="player-title"></h2>
-        <p class="body text-2" id="player-note"></p>
-        <div class="sheet-actions">
-          <a class="button" id="player-link" target="_blank" rel="noopener">Åbn på YouTube</a>
-          <button class="button button-quiet" id="player-close" type="button">Luk</button>
-        </div>
+  <dialog class="viewer" id="viewer" aria-labelledby="viewer-title">
+    <div class="viewer-inner">
+      <div class="viewer-top">
+        <span class="meta" id="viewer-meta"></span>
+        <button class="close" id="viewer-close" type="button" aria-label="Luk">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
       </div>
+      <div class="viewer-frame" id="viewer-frame"></div>
+      <h2 class="heading-2" id="viewer-title" tabindex="-1"></h2>
+      <p class="viewer-note" id="viewer-note"></p>
+      <div class="viewer-actions">
+        <button class="pill pill-quiet save" id="viewer-save" type="button" aria-pressed="false">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5h10v15l-5-3.6-5 3.6z"/></svg>
+          <span>Gem</span>
+        </button>
+        <a class="pill pill-primary" id="viewer-link" target="_blank" rel="noopener">Åbn på Instagram</a>
+      </div>
+      <button class="next" id="viewer-next" type="button">
+        <span>Næste video</span>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </button>
     </div>
   </dialog>
 
   <template id="card-template">
     <article class="card">
-      <button class="card-open" type="button">
-        <span class="card-image"><img alt="" loading="lazy" decoding="async"></span>
-        <span class="card-body">
-          <span class="tag"></span>
-          <span class="card-title heading-3"></span>
-          <span class="card-note"></span>
+      <div class="card-media">
+        <img alt="" loading="lazy" decoding="async">
+        <span class="card-play" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M9 7l8 5-8 5z"/></svg>
         </span>
-      </button>
-      <div class="card-actions">
-        <span class="card-meta"></span>
-        <button class="icon-button like" type="button" aria-pressed="false" aria-label="Synes godt om">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>
-        </button>
-        <button class="icon-button save" type="button" aria-pressed="false" aria-label="Gem til senere">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v16l-5-3.5L7 20z"/></svg>
-        </button>
-        <button class="icon-button hide" type="button" aria-label="Skjul">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </div>
+      <div class="card-row">
+        <p class="meta card-meta"><span class="dot"></span><span class="card-cat"></span></p>
+        <button class="pill pill-small save" type="button" aria-pressed="false">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5h10v15l-5-3.6-5 3.6z"/></svg>
+          <span>Gem</span>
         </button>
       </div>
+      <h3 class="card-title"><button class="card-open" type="button"></button></h3>
+      <p class="card-note"></p>
     </article>
   </template>
 
