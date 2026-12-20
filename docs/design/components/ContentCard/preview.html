@@ -1,0 +1,22 @@
+<!-- @dsCard group="Content" height=340 width=760 subtitle="One card style, six themes" -->
+<!doctype html>
+<html><head>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500&family=Inter:wght@400;500;600&display=swap">
+<style>
+  body{margin:0;background:var(--bg);font-family:var(--font-sans);}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--space-5);padding:var(--space-5);}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow-md);overflow:hidden;}
+  .img{aspect-ratio:4/3;background:var(--muted);border-left:4px solid var(--stripe);}
+  .body{padding:var(--space-4);display:flex;flex-direction:column;gap:var(--space-2);align-items:flex-start;}
+  .tag{display:inline-flex;align-items:center;gap:var(--space-1);padding:4px 10px;border-radius:var(--radius-full);font-size:11px;line-height:16px;font-weight:500;letter-spacing:.04em;background:var(--stripe);color:var(--ink);}
+  .title{margin:0;font-family:var(--font-serif);font-size:18px;line-height:24px;font-weight:500;color:var(--text);}
+  .note{margin:0;font-size:12px;line-height:18px;color:var(--text-2);}
+  .videos{--stripe:var(--theme-videos);--ink:var(--theme-videos-ink);}
+  .recipes{--stripe:var(--theme-recipes);--ink:var(--theme-recipes-ink);}
+  .weekend{--stripe:var(--theme-weekend);--ink:var(--theme-weekend-ink);}
+</style></head>
+<body><div class="grid">
+  <article class="card videos"><div class="img"></div><div class="body"><span class="tag">▶ Virale videoer</span><h3 class="title">Hvalpen der lærte at vinke</h3><p class="note">Tre sekunder, der har gjort halvdelen af internettet glad.</p></div></article>
+  <article class="card recipes"><div class="img"></div><div class="body"><span class="tag">◒ Trending opskrifter</span><h3 class="title">Kanelsnegle på 30 minutter</h3><p class="note">Søndagsbagning uden stress – og med ekstra kanel.</p></div></article>
+  <article class="card weekend"><div class="img"></div><div class="body"><span class="tag">☀ Weekendidéer</span><h3 class="title">Picnic ved klitterne</h3><p class="note">Pak kurven, cyklen og en termokande kaffe.</p></div></article>
+</div></body></html>

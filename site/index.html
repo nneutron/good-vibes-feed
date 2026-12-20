@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="da">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Good Vibes Feed</title>
+  <meta name="description" content="Et roligt feed med kun glade, sjove trends.">
+  <meta name="theme-color" content="#FAF9F7">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Good Vibes">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500&family=Inter:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="page">
+    <header class="intro">
+      <h1 class="display" id="greeting">Godmorgen ☀</h1>
+      <p class="body-lg intro-text">Ugens glade trends, samlet i ro og mag.</p>
+    </header>
+
+    <nav class="filters" id="filters" aria-label="Vælg visning"></nav>
+
+    <p class="notice small" id="notice" hidden></p>
+
+    <section class="grid" id="feed" aria-live="polite"></section>
+
+    <div class="empty" id="empty" hidden>
+      <h2 class="heading-2" id="empty-title">Her er stille lige nu</h2>
+      <p class="body" id="empty-text">Kig forbi igen på mandag, så er der nye trends.</p>
+    </div>
+
+    <footer class="footer small">
+      <span id="updated"></span>
+      <button class="link-button" id="restore" type="button" hidden>Vis skjulte igen</button>
+    </footer>
+  </main>
+
+  <dialog class="sheet" id="player" aria-label="Video">
+    <div class="sheet-inner">
+      <div class="player-frame" id="player-frame"></div>
+      <div class="sheet-body">
+        <span class="tag" id="player-tag"></span>
+        <h2 class="heading-2" id="player-title"></h2>
+        <p class="body text-2" id="player-note"></p>
+        <div class="sheet-actions">
+          <a class="button" id="player-link" target="_blank" rel="noopener">Åbn på YouTube</a>
+          <button class="button button-quiet" id="player-close" type="button">Luk</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <template id="card-template">
+    <article class="card">
+      <button class="card-open" type="button">
+        <span class="card-image"><img alt="" loading="lazy" decoding="async"></span>
+        <span class="card-body">
+          <span class="tag"></span>
+          <span class="card-title heading-3"></span>
+          <span class="card-note"></span>
+        </span>
+      </button>
+      <div class="card-actions">
+        <span class="card-meta"></span>
+        <button class="icon-button like" type="button" aria-pressed="false" aria-label="Synes godt om">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>
+        </button>
+        <button class="icon-button save" type="button" aria-pressed="false" aria-label="Gem til senere">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v16l-5-3.5L7 20z"/></svg>
+        </button>
+        <button class="icon-button hide" type="button" aria-label="Skjul">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+    </article>
+  </template>
+
+  <script src="app.js"></script>
+</body>
+</html>
