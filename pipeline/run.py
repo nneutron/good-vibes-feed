@@ -485,8 +485,8 @@ def run(mock: bool) -> dict:
         raw = mock_items()
         log(f"  Mock: {len(raw)} eksempelvideoer")
     else:
-        yt_key = os.environ.get("YOUTUBE_API_KEY")
-        apify_token = os.environ.get("APIFY_TOKEN")
+        yt_key = (os.environ.get("YOUTUBE_API_KEY") or "").strip()
+        apify_token = (os.environ.get("APIFY_TOKEN") or "").strip()
         if not yt_key and not apify_token:
             sys.exit("APIFY_TOKEN mangler. Brug --mock for at teste uden nøgler.")
         raw = []
@@ -520,7 +520,7 @@ def run(mock: bool) -> dict:
     if mock:
         verdicts = mock_vibe_check(fresh)
     else:
-        gkey = os.environ.get("GEMINI_API_KEY")
+        gkey = (os.environ.get("GEMINI_API_KEY") or "").strip()
         if not gkey:
             sys.exit("GEMINI_API_KEY mangler. Brug --mock for at teste uden nøgler.")
         verdicts = gemini_vibe_check(fresh, gkey)
