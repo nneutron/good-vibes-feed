@@ -118,9 +118,11 @@ For every item return:
   toxic, celebrity_drama, ad, clickbait, sexual, unsure, other. If kept: "ok".
 - trend: a short lowercase English key naming the trend or meme, so that copies of the same viral
   clip or the same trend get the same key (e.g. "dog learns to wave")
-- title_da: a short, warm Danish title in sentence case (max 60 characters, no exclamation marks,
-  no clickbait, no ALL CAPS)
-- note_da: one calm Danish sentence (max 90 characters) saying why it is nice to watch
+- title_da: a short Danish title in sentence case that says concretely what happens, who or what it is
+  about, or which place or dish it shows (max 60 characters). Use names of places and dishes from the
+  caption. No generic words like "sjov", "underholdende" or "video", no exclamation marks, no ALL CAPS.
+- note_da: one Danish sentence (max 90 characters) that adds a concrete detail from the caption, such
+  as the punchline's setup, the look's key piece, or the place's area and specialty. Not a review.
 
 Items (JSON):
 """
@@ -760,8 +762,15 @@ def save_thumbnails(feed: dict, folder: Path) -> None:
             if not url.startswith("http"):
                 continue
             try:
-                r = requests.get(url, timeout=30, headers={"User-Agent": "Mozilla/5.0"})
-                r.raise_for_status()
+                for attempt in range(2):
+                    try:
+                        r = requests.get(url, timeout=30, headers={"User-Agent": "Mozilla/5.0"})
+                        r.raise_for_status()
+                        break
+                    except requests.ConnectionError:
+                        if attempt:
+                            raise
+                        time.sleep(3)
                 img = Image.open(BytesIO(r.content)).convert("RGB")
                 img.thumbnail((480, 960))
                 name = re.sub(r"[^A-Za-z0-9_-]", "_", it["id"]) + ".jpg"
