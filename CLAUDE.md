@@ -19,10 +19,10 @@ Build the smallest working version first, then add one source or section at a ti
 
 | Source | How | Gives | Cost | Status |
 | --- | --- | --- | --- | --- |
-| Instagram | Apify actor `apify/instagram-hashtag-scraper`, `resultsType: reels`, about 30 reels per hashtag | plays (views), likes, comments, shares when Apify has them | Apify Free plan: $5 usage a month, no card | Built, the only active source |
+| Instagram | Apify actor `apify/instagram-reel-scraper`: this week's reels (`onlyPostsNewerThan`) from a fixed list of accounts in `pipeline/accounts.txt`, up to 8 per account, pinned and trial reels skipped | plays (views), likes, comments | Apify Free plan: $5 usage a month, about $2.60 per 1,000 reels, so keep accounts x 8 under about 400 a week | Built, the only active source |
 | YouTube | Official Data API v3, `chart=mostPopular` | views, likes, comments | Free | Code kept but off. It runs only if a `YOUTUBE_API_KEY` secret is added and passed in the workflow. A ready fallback if Apify stops working |
 
-What Instagram allows, as of December 2026: there is no official API for trending content or for other people's view or share counts. Meta's official hashtag API (Instagram Public Content Access) returns only likes and comments, allows 30 hashtags per 7 days, and needs a Business account, a Facebook page and a Meta developer app. Views are only available through scraping (Apify), which is against Instagram's terms and may break. The user accepted that trade-off. Shares are not available officially; the sheet shows them only when Apify returns them.
+What Instagram allows, as of December 2026: there is no official API for trending content or for other people's view or share counts. Meta's official hashtag API (Instagram Public Content Access) returns only likes and comments, allows 30 hashtags per 7 days, and needs a Business account, a Facebook page and a Meta developer app. Views are only available through scraping (Apify), which is against Instagram's terms and may break. The user accepted that trade-off. Hashtags were tried first and dropped (December 2026): they mostly returned old top posts and new reels with no play counts, and people hardly use hashtags any more. The user chose a fixed list of accounts instead; Instagram has no public trending list. Share counts need a paid Apify plan, so the sheet leaves them empty.
 
 Later sources to test, each with one small run first: TikTok via Apify, Reddit through a free OAuth app, Pinterest Trends, Google Trends, Spotify charts, Kultunaut and AOK.dk.
 
@@ -56,9 +56,9 @@ Keep only items posted in the last 7 days. Vibe check in batches of 20; show an 
 
 Keep: wholesome humor, animals, clever edits, relatable skits, fun trending audio, impressive skills. Reject: politics, news, tragedy, accidents, violence, rage-bait, mean pranks, toxic arguments, celebrity drama, ads, clickbait, sexual content. When unsure, reject.
 
-Fairness: judge the content, never the people in it. A creator's race, gender, sexuality, religion, age, body, disability, accent or language is never a reason to reject. Apply the politics rule the same way to every side. Rank each item against others from the same platform (percentile of views per hour), so a platform with bigger numbers does not crowd out the other. Show one item per trend, at most 2 per creator, and no platform above 40% of the feed when more than one platform is present. Log how many items were kept and why others were rejected; the same reasons appear in the sheet's Status column.
+Fairness: judge the content, never the people in it. A creator's race, gender, sexuality, religion, age, body, disability, accent or language is never a reason to reject. Apply the politics rule the same way to every side. Rank by three parts: views per hour as a percentile within the platform (40%), how much the reel beats the same account's other reels this week, also as a percentile (30%), so small accounts with a breakout reel can win, and the vibe score (30%). Show one item per trend, at most 2 per creator, and no platform above 40% of the feed when more than one platform is present. Log how many items were kept and why others were rejected; the same reasons appear in the sheet's Status column.
 
-Settings as environment variables: `REGIONS`, `CATEGORIES`, `WINDOW_DAYS` (7), `MIN_SCORE` (7), `MAX_PER_CREATOR` (2), `MAX_SOURCE_SHARE` (0.4), `MAX_ITEMS` (30), `INSTAGRAM_HASHTAGS` (funnyanimals, wholesome, dogsofinstagram, catsofinstagram, satisfying, relatable), `INSTAGRAM_PER_TAG` (30).
+Settings as environment variables: `REGIONS`, `CATEGORIES`, `WINDOW_DAYS` (7), `MIN_SCORE` (7), `MAX_PER_CREATOR` (2), `MAX_SOURCE_SHARE` (0.4), `MAX_ITEMS` (30), `INSTAGRAM_PER_ACCOUNT` (8). Accounts live in `pipeline/accounts.txt`.
 
 ## Design
 

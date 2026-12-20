@@ -43,9 +43,22 @@ MAX_ITEMS = int(os.environ.get("MAX_ITEMS", "30"))
 BATCH_SIZE = 20
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.1-flash-lite")
 # Instagram via Apify: the main source
-INSTAGRAM_HASHTAGS = env_list("INSTAGRAM_HASHTAGS", "funnyanimals,wholesome,dogsofinstagram,catsofinstagram,satisfying,relatable")
-INSTAGRAM_PER_TAG = int(os.environ.get("INSTAGRAM_PER_TAG", "30"))
-APIFY_ACTOR = os.environ.get("APIFY_ACTOR", "apify~instagram-hashtag-scraper")
+ACCOUNTS_FILE = Path(__file__).resolve().parent / "accounts.txt"
+INSTAGRAM_PER_ACCOUNT = int(os.environ.get("INSTAGRAM_PER_ACCOUNT", "8"))
+APIFY_ACTOR = os.environ.get("APIFY_ACTOR", "apify~instagram-reel-scraper")
+
+
+def load_accounts() -> list[str]:
+    """One Instagram username per line in pipeline/accounts.txt; # starts a comment."""
+    if not ACCOUNTS_FILE.exists():
+        return []
+    out = []
+    for line in ACCOUNTS_FILE.read_text(encoding="utf-8").splitlines():
+        name = line.split("#", 1)[0].strip().lstrip("@")
+        name = re.sub(r"^https?://(www\.)?instagram\.com/", "", name).strip("/")
+        if name:
+            out.append(name)
+    return list(dict.fromkeys(out))
 
 SECTIONS = {
     "videos": "Virale videoer",
@@ -248,9 +261,22 @@ def first_int(d: dict, *keys: str) -> int | None:
 
 
 def fetch_instagram(token: str) -> list[dict]:
-    """Trending reels per hashtag through Apify's Instagram Hashtag Scraper (free plan: $5 usage a month)."""
+    """This week's reels from the accounts in accounts.txt, via Apify's Instagram Reel Scraper.
+
+    Free plan: $5 usage a month, about $2.60 per 1,000 reels, so keep accounts x INSTAGRAM_PER_ACCOUNT
+    under about 400 a week."""
+    accounts = load_accounts()
+    if not accounts:
+        log("  Instagram: pipeline/accounts.txt er tom, springer over")
+        return []
     url = f"https://api.apify.com/v2/acts/{APIFY_ACTOR}/run-sync-get-dataset-items"
-    body = {"hashtags": INSTAGRAM_HASHTAGS, "resultsType": "reels", "resultsLimit": INSTAGRAM_PER_TAG}
+    body = {
+        "username": accounts,
+        "resultsLimit": INSTAGRAM_PER_ACCOUNT,
+        "onlyPostsNewerThan": f"{WINDOW_DAYS} days",
+        "skipPinnedPosts": True,
+        "skipTrialReels": True,
+    }
     try:
         r = requests.post(url, params={"token": token}, json=body, timeout=300)
         if r.status_code >= 400:
@@ -297,7 +323,11 @@ def fetch_instagram(token: str) -> list[dict]:
             "category": "",
             "regions": [],
         }
-    log(f"  Instagram: {len(items)} reels fra {len(INSTAGRAM_HASHTAGS)} hashtags")
+    per_account = Counter(it["channel"] for it in items.values())
+    quiet = [a for a in accounts if a.lower() not in {c.lower() for c in per_account}]
+    log(f"  Instagram: {len(items)} reels fra {len(per_account)} af {len(accounts)} konti")
+    if quiet:
+        log(f"  Ingen nye reels fra: {', '.join(quiet)}")
     return list(items.values())
 
 
@@ -412,6 +442,31 @@ def popularity(it: dict, now: datetime) -> float:
     return reach / hours
 
 
+def add_boost(items: list[dict], now: datetime) -> None:
+    """How much better a reel does than the same account's other reels this week (views per hour vs median)."""
+    by_creator: dict[str, list[float]] = defaultdict(list)
+    for it in items:
+        by_creator[it["channel"]].append(popularity(it, now))
+    medians = {}
+    for c, vals in by_creator.items():
+        vals = sorted(vals)
+        medians[c] = vals[len(vals) // 2] if vals else 0
+    for it in items:
+        m = medians.get(it["channel"]) or 0
+        it["boost"] = popularity(it, now) / m if m > 0 else 1.0
+
+
+def percentile_of(items: list[dict], key: str, out: str) -> None:
+    by_platform: dict[str, list[dict]] = defaultdict(list)
+    for it in items:
+        by_platform[it["platform"]].append(it)
+    for plist in by_platform.values():
+        plist.sort(key=lambda x: x.get(key, 0))
+        n = len(plist)
+        for i, it in enumerate(plist):
+            it[out] = (i + 1) / n if n > 1 else 1.0
+
+
 def add_percentiles(items: list[dict], now: datetime) -> None:
     """Rank each item against others from the same platform."""
     by_platform: dict[str, list[dict]] = defaultdict(list)
@@ -522,6 +577,7 @@ def run(mock: bool) -> dict:
             stats["rejected_too_old"] += 1
             it["status"] = "ældre end 7 dage"
     log(f"  {len(fresh)} fra de sidste {WINDOW_DAYS} dage")
+    add_boost(fresh, now)
 
     log("2. Vibe check")
     if mock:
@@ -561,7 +617,11 @@ def run(mock: bool) -> dict:
     log("3. Grupperer gentagelser og rangerer")
     add_percentiles(kept, now)
     for it in kept:
-        it["rank_score"] = 0.6 * it["percentile"] + 0.4 * it["vibe_score"] / 10
+        it.setdefault("boost", 1.0)
+    percentile_of(kept, "boost", "boost_percentile")
+    for it in kept:
+        # Reach this week, how much it beats the account's normal level, and how good the vibe is.
+        it["rank_score"] = 0.4 * it["percentile"] + 0.3 * it["boost_percentile"] + 0.3 * it["vibe_score"] / 10
     best = []
     for group in group_repeats(kept):
         group.sort(key=lambda x: x["rank_score"], reverse=True)
@@ -624,7 +684,7 @@ def main() -> None:
 SHEET_COLUMNS = [
     ("Platform", "platform"), ("Titel", "title"), ("Skaber", "channel"), ("Visninger", "views"),
     ("Likes", "likes"), ("Kommentarer", "comments"), ("Delinger", "shares"), ("Udgivet", "published_at"),
-    ("Vibe score", "vibe_score"), ("Status", "status"), ("Link", "url"),
+    ("Gange over kontoens normale", "boost"), ("Vibe score", "vibe_score"), ("Status", "status"), ("Link", "url"),
 ]
 
 
@@ -638,6 +698,8 @@ def write_sheet(rows: list[dict], path: Path) -> None:
             out = []
             for _, key in SHEET_COLUMNS:
                 v = r.get(key)
+                if key == "boost" and v is not None:
+                    v = f"{v:.1f}".replace(".", ",")
                 if key == "published_at" and v:
                     v = str(v)[:10]
                 if key == "platform":

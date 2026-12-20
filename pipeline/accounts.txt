@@ -1,0 +1,3 @@
+# Instagram-konti, som feedet henter nye reels fra. Én konto pr. linje.
+# Du kan skrive brugernavnet (fx natgeo) eller hele linket til profilen.
+# Linjer, der starter med #, bliver ignoreret.
