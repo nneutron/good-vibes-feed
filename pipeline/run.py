@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Good Vibes Feed pipeline.
 
-Fetches trending YouTube videos, runs a vibe check with Gemini, groups repeats,
+Fetches trending Instagram reels through Apify (YouTube is optional and off unless YOUTUBE_API_KEY is set), runs a vibe check with Gemini, groups repeats,
 ranks fairly and writes site/feed.json.
 
-    python pipeline/run.py               # real run (needs YOUTUBE_API_KEY, GEMINI_API_KEY)
+    python pipeline/run.py               # real run (needs APIFY_TOKEN, GEMINI_API_KEY)
     python pipeline/run.py --mock        # sample data and a fake vibe check, no keys needed
     python pipeline/run.py --dry-run     # print the result, write nothing
 """
@@ -42,7 +42,7 @@ MAX_SOURCE_SHARE = float(os.environ.get("MAX_SOURCE_SHARE", "0.4"))
 MAX_ITEMS = int(os.environ.get("MAX_ITEMS", "30"))
 BATCH_SIZE = 20
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.1-flash-lite")
-# Instagram via Apify (optional, runs only when APIFY_TOKEN is set)
+# Instagram via Apify: the main source
 INSTAGRAM_HASHTAGS = env_list("INSTAGRAM_HASHTAGS", "funnyanimals,wholesome,dogsofinstagram,catsofinstagram,satisfying,relatable")
 INSTAGRAM_PER_TAG = int(os.environ.get("INSTAGRAM_PER_TAG", "30"))
 APIFY_ACTOR = os.environ.get("APIFY_ACTOR", "apify~instagram-hashtag-scraper")
@@ -338,7 +338,7 @@ def mock_items() -> list[dict]:
         items.append({
             "id": f"mock_{i}",
             "video_id": "",
-            "platform": "instagram" if title.startswith("IG: ") else "youtube",
+            "platform": "instagram",
             "url": "",
             "title": title.removeprefix("IG: "),
             "description": "",
@@ -350,7 +350,7 @@ def mock_items() -> list[dict]:
             "views": views,
             "likes": views // 30,
             "comments": views // 900,
-            "shares": views // 200 if title.startswith("IG: ") else None,
+            "shares": views // 200,
             "duration": 60 + i * 7,
             "category": "24",
             "regions": ["DK"],
@@ -481,12 +481,15 @@ def run(mock: bool) -> dict:
         yt_key = os.environ.get("YOUTUBE_API_KEY")
         apify_token = os.environ.get("APIFY_TOKEN")
         if not yt_key and not apify_token:
-            sys.exit("Ingen kilder: sæt YOUTUBE_API_KEY og/eller APIFY_TOKEN. Brug --mock for at teste uden nøgler.")
+            sys.exit("APIFY_TOKEN mangler. Brug --mock for at teste uden nøgler.")
         raw = []
         if yt_key:
             raw += fetch_youtube(yt_key)
         if apify_token:
             raw += fetch_instagram(apify_token)
+        if not raw:
+            # Exit with an error so nothing is committed and last week's feed stays online.
+            sys.exit("Ingen videoer hentet denne gang. Sidste uges feed bliver liggende.")
     stats["fetched"] = len(raw)
     for it in raw:
         stats[f"fetched_{it['platform']}"] += 1
