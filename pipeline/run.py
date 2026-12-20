@@ -72,8 +72,8 @@ For every item return:
   toxic, celebrity_drama, ad, clickbait, sexual, unsure, other. If kept: "ok".
 - trend: a short lowercase English key naming the trend or meme, so that copies of the same viral
   clip or the same trend get the same key (e.g. "dog learns to wave")
-- title_da: a short, warm Danish title (max 60 characters, no exclamation marks, no clickbait,
-  no ALL CAPS)
+- title_da: a short, warm Danish title in sentence case (max 60 characters, no exclamation marks,
+  no clickbait, no ALL CAPS)
 - note_da: one calm Danish sentence (max 90 characters) saying why it is nice to watch
 
 Items (JSON):
@@ -242,11 +242,9 @@ def fetch_youtube(api_key: str) -> list[dict]:
 
 
 def first_int(d: dict, *keys: str) -> int | None:
-    for k in keys:
-        v = d.get(k)
-        if isinstance(v, (int, float)) and v >= 0:
-            return int(v)
-    return None
+    """The largest of the given numeric fields (Apify fills different ones per post type)."""
+    vals = [int(d[k]) for k in keys if isinstance(d.get(k), (int, float)) and d[k] >= 0]
+    return max(vals) if vals else None
 
 
 def fetch_instagram(token: str) -> list[dict]:
@@ -268,6 +266,9 @@ def fetch_instagram(token: str) -> list[dict]:
         log(f"  Instagram: fejl ({e.__class__.__name__}), springer over")
         return []
     items: dict[str, dict] = {}
+    if isinstance(rows, list) and rows and isinstance(rows[0], dict):
+        fields = sorted(k for k in rows[0] if re.search(r"count|play|view|share", k, re.I))
+        log(f"  Apify-felter med tal: {', '.join(fields) or 'ingen'}")
     for p in rows if isinstance(rows, list) else []:
         code = p.get("shortCode") or p.get("code")
         if not code or code in items or p.get("error"):
@@ -288,10 +289,10 @@ def fetch_instagram(token: str) -> list[dict]:
             "channel_id": str(p.get("ownerId") or p.get("ownerUsername") or ""),
             "published_at": ts,
             "thumbnail": p.get("displayUrl") or "",
-            "views": first_int(p, "videoPlayCount", "videoViewCount", "playsCount", "viewsCount") or 0,
+            "views": first_int(p, "videoPlayCount", "videoViewCount", "playsCount", "viewsCount", "playCount", "igPlayCount", "fbPlayCount") or 0,
             "likes": first_int(p, "likesCount") or 0,
             "comments": first_int(p, "commentsCount") or 0,
-            "shares": first_int(p, "sharesCount", "reshareCount", "sharesCount"),
+            "shares": first_int(p, "sharesCount", "reshareCount", "shareCount"),
             "duration": int(p.get("videoDuration") or 0),
             "category": "",
             "regions": [],
@@ -406,7 +407,9 @@ def popularity(it: dict, now: datetime) -> float:
     except ValueError:
         return 0.0
     hours = max((now - published).total_seconds() / 3600, 1.0)
-    return it["views"] / hours
+    # Some reels come without a play count; likes are a rough stand-in (about 1 like per 30 plays).
+    reach = it["views"] or (it.get("likes") or 0) * 30
+    return reach / hours
 
 
 def add_percentiles(items: list[dict], now: datetime) -> None:
@@ -451,6 +454,10 @@ def select_fair(items: list[dict], stats: Counter) -> list[dict]:
 
 
 # ---------------------------------------------------------------- main
+
+def capitalize(text: str) -> str:
+    return text[:1].upper() + text[1:]
+
 
 def log(msg: str) -> None:
     print(msg, flush=True)
@@ -545,8 +552,8 @@ def run(mock: bool) -> dict:
         it.update({
             "vibe_score": int(v["vibe_score"]),
             "trend": v.get("trend", ""),
-            "title_da": (v.get("title_da") or "").strip(),
-            "note_da": (v.get("note_da") or "").strip(),
+            "title_da": capitalize((v.get("title_da") or "").strip()),
+            "note_da": capitalize((v.get("note_da") or "").strip()),
         })
         kept.append(it)
     stats["passed_vibe_check"] = len(kept)
