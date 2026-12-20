@@ -111,7 +111,9 @@ same way to every side.
 For every item return:
 - id: the item's id, unchanged
 - keep: true or false
-- vibe_score: 0-10, how good it is for this section and how warm, fun or inspiring it feels
+- vibe_score: 0-10, how good it is for its section. For satire: how funny and clever it is.
+  For mode: how inspiring the style is. For spisesteder: how much it makes you want to go there.
+  For videos: how warm and joyful it is. Score 7 or more only if you would happily recommend it.
 - reason: if rejected, one of: politics, news, tragedy, accident, violence, rage_bait, mean_prank,
   toxic, celebrity_drama, ad, clickbait, sexual, unsure, other. If kept: "ok".
 - trend: a short lowercase English key naming the trend or meme, so that copies of the same viral
@@ -293,6 +295,18 @@ def first_int(d: dict, *keys: str) -> int | None:
     return max(vals) if vals else None
 
 
+def section_for(post: dict, sections: dict[str, str]) -> str:
+    """The section of the account we asked for. Collab reels can have another owner, so also check inputUrl."""
+    owner = (post.get("ownerUsername") or "").lower()
+    if owner in sections:
+        return sections[owner]
+    source = str(post.get("inputUrl") or post.get("input") or "").lower().rstrip("/")
+    for name, sec in sections.items():
+        if source.endswith("/" + name) or source == name:
+            return sec
+    return DEFAULT_SECTION
+
+
 def fetch_instagram(token: str) -> list[dict]:
     """This week's reels from the accounts in accounts.txt, via Apify's Instagram Reel Scraper.
 
@@ -326,9 +340,10 @@ def fetch_instagram(token: str) -> list[dict]:
         log(f"  Instagram: fejl ({e.__class__.__name__}), springer over")
         return []
     items: dict[str, dict] = {}
-    if isinstance(rows, list) and rows and isinstance(rows[0], dict):
-        fields = sorted(k for k in rows[0] if re.search(r"count|play|view|share", k, re.I))
-        log(f"  Apify-felter med tal: {', '.join(fields) or 'ingen'}")
+    if isinstance(rows, list):
+        errors = [r for r in rows if isinstance(r, dict) and r.get("error")]
+        for e in errors[:10]:
+            log(f"  Apify: {e.get('error')} ({e.get('inputUrl') or e.get('username') or ''})")
     for p in rows if isinstance(rows, list) else []:
         code = p.get("shortCode") or p.get("code")
         if not code or code in items or p.get("error"):
@@ -355,7 +370,7 @@ def fetch_instagram(token: str) -> list[dict]:
             "shares": first_int(p, "sharesCount", "reshareCount", "shareCount"),
             "duration": int(p.get("videoDuration") or 0),
             "category": "",
-            "section": sections.get((p.get("ownerUsername") or "").lower(), DEFAULT_SECTION),
+            "section": section_for(p, sections),
             "regions": [],
         }
     per_account = Counter(it["channel"].lower() for it in items.values())
