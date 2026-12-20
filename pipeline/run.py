@@ -39,7 +39,7 @@ WINDOW_DAYS = int(os.environ.get("WINDOW_DAYS", "7"))
 MIN_SCORE = int(os.environ.get("MIN_SCORE", "7"))
 MAX_PER_CREATOR = int(os.environ.get("MAX_PER_CREATOR", "2"))
 MAX_SOURCE_SHARE = float(os.environ.get("MAX_SOURCE_SHARE", "0.4"))
-MAX_ITEMS = int(os.environ.get("MAX_ITEMS", "30"))
+MAX_ITEMS = int(os.environ.get("MAX_ITEMS", "30"))  # only used for the platform share cap
 BATCH_SIZE = 20
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.1-flash-lite")
 # Instagram via Apify: the main source
@@ -48,26 +48,57 @@ INSTAGRAM_PER_ACCOUNT = int(os.environ.get("INSTAGRAM_PER_ACCOUNT", "8"))
 APIFY_ACTOR = os.environ.get("APIFY_ACTOR", "apify~instagram-reel-scraper")
 
 
-def load_accounts() -> list[str]:
-    """One Instagram username per line in pipeline/accounts.txt; # starts a comment."""
-    if not ACCOUNTS_FILE.exists():
-        return []
-    out = []
-    for line in ACCOUNTS_FILE.read_text(encoding="utf-8").splitlines():
-        name = line.split("#", 1)[0].strip().lstrip("@")
-        name = re.sub(r"^https?://(www\.)?instagram\.com/", "", name).strip("/")
-        if name:
-            out.append(name)
-    return list(dict.fromkeys(out))
+def load_accounts() -> dict[str, str]:
+    """Username -> section, from pipeline/accounts.txt.
 
+    A line like [satire] starts a section; the usernames below it belong to it. # starts a comment."""
+    if not ACCOUNTS_FILE.exists():
+        return {}
+    out: dict[str, str] = {}
+    section = DEFAULT_SECTION
+    for line in ACCOUNTS_FILE.read_text(encoding="utf-8").splitlines():
+        line = line.split("#", 1)[0].strip()
+        m = re.fullmatch(r"\[(\w+)\]", line)
+        if m:
+            section = m.group(1).lower()
+            continue
+        name = re.sub(r"^https?://(www\.)?instagram\.com/", "", line).strip("/").lstrip("@").lower()
+        if name and name not in out:
+            out[name] = section
+    return out
+
+
+# Section id -> Danish label, in the order the app shows them.
 SECTIONS = {
+    "satire": "Satire",
+    "mode": "Dansk mode",
+    "spisesteder": "Spisesteder",
     "videos": "Virale videoer",
+}
+DEFAULT_SECTION = "videos"
+MAX_PER_SECTION = int(os.environ.get("MAX_PER_SECTION", "15"))
+
+SECTION_RULES = {
+    "videos": "Fun, wholesome or clever clips. Use the KEEP and REJECT lists as written.",
+    "satire": ("Danish satire and sketch comedy. Here playful satire about public figures, politics, media and "
+               "everyday life is welcome, as long as it is witty and not hateful; apply it the same way to every "
+               "side. Still reject real news footage, tragedy, violence, harassment and content that punches down."),
+    "mode": ("Danish fashion: outfits, styling, looks and trends. Creators often tag brands; that is fine when the "
+             "video is really about the style. Reject pure sales pitches, discount codes as the main point, and "
+             "body shaming."),
+    "spisesteder": ("Places to eat and drink, mainly in Denmark: restaurants, cafés, bakeries, street food. Tagged or "
+                    "invited visits are fine when the video shows the place and the food. Reject pure ads, "
+                    "giveaways and harsh takedowns of a place."),
 }
 
 # ---------------------------------------------------------------- vibe check
 
 VIBE_PROMPT = """You curate a calm, positive feed of trending online videos for one person in Denmark.
-For each item below, decide if it belongs in the feed.
+For each item below, decide if it belongs in the feed. Each item has a section; the section's rule
+below comes first, then the general lists.
+
+SECTION RULES:
+""" + "\n".join(f"- {k}: {v}" for k, v in SECTION_RULES.items()) + """
 
 KEEP: wholesome humor, animals, clever edits, relatable skits, fun trending audio, impressive skills.
 REJECT: politics, news, tragedy, accidents, violence, rage-bait, mean pranks, toxic arguments,
@@ -80,7 +111,7 @@ same way to every side.
 For every item return:
 - id: the item's id, unchanged
 - keep: true or false
-- vibe_score: 0-10, how calm, warm and joyful it is (10 = pure good vibes)
+- vibe_score: 0-10, how good it is for this section and how warm, fun or inspiring it feels
 - reason: if rejected, one of: politics, news, tragedy, accident, violence, rage_bait, mean_prank,
   toxic, celebrity_drama, ad, clickbait, sexual, unsure, other. If kept: "ok".
 - trend: a short lowercase English key naming the trend or meme, so that copies of the same viral
@@ -122,6 +153,7 @@ def gemini_vibe_check(items: list[dict], api_key: str) -> dict[str, dict]:
                 "channel": it["channel"],
                 "description": it["description"][:300],
                 "tags": it.get("tags", [])[:10],
+                "section": it.get("section", DEFAULT_SECTION),
             }
             for it in batch
         ]
@@ -249,6 +281,7 @@ def fetch_youtube(api_key: str) -> list[dict]:
                     "shares": None,  # YouTube does not share this number
                     "duration": parse_duration(v.get("contentDetails", {}).get("duration", "")),
                     "category": cat,
+                    "section": "videos",
                     "regions": [region],
                 }
     return list(items.values())
@@ -265,7 +298,8 @@ def fetch_instagram(token: str) -> list[dict]:
 
     Free plan: $5 usage a month, about $2.60 per 1,000 reels, so keep accounts x INSTAGRAM_PER_ACCOUNT
     under about 400 a week."""
-    accounts = load_accounts()
+    sections = load_accounts()
+    accounts = list(sections)
     if not accounts:
         log("  Instagram: pipeline/accounts.txt er tom, springer over")
         return []
@@ -321,10 +355,11 @@ def fetch_instagram(token: str) -> list[dict]:
             "shares": first_int(p, "sharesCount", "reshareCount", "shareCount"),
             "duration": int(p.get("videoDuration") or 0),
             "category": "",
+            "section": sections.get((p.get("ownerUsername") or "").lower(), DEFAULT_SECTION),
             "regions": [],
         }
-    per_account = Counter(it["channel"] for it in items.values())
-    quiet = [a for a in accounts if a.lower() not in {c.lower() for c in per_account}]
+    per_account = Counter(it["channel"].lower() for it in items.values())
+    quiet = [a for a in accounts if a not in per_account]
     log(f"  Instagram: {len(items)} reels fra {len(per_account)} af {len(accounts)} konti")
     if quiet:
         log(f"  Ingen nye reels fra: {', '.join(quiet)}")
@@ -377,6 +412,7 @@ def mock_items() -> list[dict]:
             "id": f"mock_{i}",
             "video_id": "",
             "platform": "instagram",
+            "section": ["satire", "mode", "spisesteder"][i % 3],
             "url": "",
             "title": title.removeprefix("IG: "),
             "description": "",
@@ -422,6 +458,8 @@ def group_repeats(items: list[dict]) -> list[list[dict]]:
         trend = (it.get("trend") or "").strip().lower()
         tw = words(it["title"])
         for gi, (gtrend, gwords) in enumerate(keys):
+            if groups[gi][0].get("section") != it.get("section"):
+                continue
             if (trend and trend == gtrend) or jaccard(tw, gwords) >= 0.6:
                 groups[gi].append(it)
                 break
@@ -459,7 +497,7 @@ def add_boost(items: list[dict], now: datetime) -> None:
 def percentile_of(items: list[dict], key: str, out: str) -> None:
     by_platform: dict[str, list[dict]] = defaultdict(list)
     for it in items:
-        by_platform[it["platform"]].append(it)
+        by_platform[(it["platform"], it.get("section"))].append(it)
     for plist in by_platform.values():
         plist.sort(key=lambda x: x.get(key, 0))
         n = len(plist)
@@ -471,7 +509,7 @@ def add_percentiles(items: list[dict], now: datetime) -> None:
     """Rank each item against others from the same platform."""
     by_platform: dict[str, list[dict]] = defaultdict(list)
     for it in items:
-        by_platform[it["platform"]].append(it)
+        by_platform[(it["platform"], it.get("section"))].append(it)
     for plist in by_platform.values():
         plist.sort(key=lambda x: popularity(x, now))
         n = len(plist)
@@ -488,7 +526,7 @@ def select_fair(items: list[dict], stats: Counter) -> list[dict]:
     platform_cap = max(1, int(MAX_ITEMS * MAX_SOURCE_SHARE)) if len(platforms) > 1 else MAX_ITEMS
     chosen = []
     for it in items:
-        if len(chosen) >= MAX_ITEMS:
+        if len(chosen) >= MAX_PER_SECTION:
             stats["cut_max_items"] += 1
             it["status"] = "ikke plads i feedet"
             continue
@@ -521,7 +559,7 @@ def log(msg: str) -> None:
 def public_item(it: dict) -> dict:
     return {
         "id": it["id"],
-        "section": "videos",
+        "section": it.get("section", DEFAULT_SECTION),
         "platform": it["platform"],
         "video_id": it["video_id"],
         "url": it["url"],
@@ -631,7 +669,13 @@ def run(mock: bool) -> dict:
         for dup in group[1:]:
             dup["status"] = "gentagelse af samme trend"
         best.append(top)
-    chosen = select_fair(best, stats)
+    chosen = []
+    for sid in SECTIONS:
+        part = [it for it in best if it.get("section", DEFAULT_SECTION) == sid]
+        picked = select_fair(part, stats)
+        if picked:
+            log(f"  {SECTIONS[sid]}: {len(picked)} vist")
+        chosen += picked
     stats["shown"] = len(chosen)
 
     return {
@@ -640,8 +684,10 @@ def run(mock: bool) -> dict:
         "sheet": SHEET_NAME,
         "_rows": raw,
         "sections": [
-            {"id": sid, "label": label, "items": [public_item(it) for it in chosen]}
+            {"id": sid, "label": label,
+             "items": [public_item(it) for it in chosen if it.get("section", DEFAULT_SECTION) == sid]}
             for sid, label in SECTIONS.items()
+            if any(it.get("section", DEFAULT_SECTION) == sid for it in chosen)
         ],
         "stats": dict(sorted(stats.items())),
     }
@@ -682,7 +728,7 @@ def main() -> None:
 
 
 SHEET_COLUMNS = [
-    ("Platform", "platform"), ("Titel", "title"), ("Skaber", "channel"), ("Visninger", "views"),
+    ("Kategori", "section"), ("Platform", "platform"), ("Titel", "title"), ("Skaber", "channel"), ("Visninger", "views"),
     ("Likes", "likes"), ("Kommentarer", "comments"), ("Delinger", "shares"), ("Udgivet", "published_at"),
     ("Gange over kontoens normale", "boost"), ("Vibe score", "vibe_score"), ("Status", "status"), ("Link", "url"),
 ]
@@ -702,6 +748,8 @@ def write_sheet(rows: list[dict], path: Path) -> None:
                     v = f"{v:.1f}".replace(".", ",")
                 if key == "published_at" and v:
                     v = str(v)[:10]
+                if key == "section":
+                    v = SECTIONS.get(v, v)
                 if key == "platform":
                     v = {"youtube": "YouTube", "instagram": "Instagram"}.get(v, v)
                 out.append("" if v is None else v)

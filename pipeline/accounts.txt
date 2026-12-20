@@ -1,3 +1,28 @@
 # Instagram-konti, som feedet henter nye reels fra. Én konto pr. linje.
-# Du kan skrive brugernavnet (fx natgeo) eller hele linket til profilen.
-# Linjer, der starter med #, bliver ignoreret.
+# En linje som [satire] starter en kategori. Kontoerne under den hører til kategorien.
+# Du kan skrive brugernavnet eller hele linket til profilen. Linjer med # ignoreres.
+
+[satire]
+drp3
+p3xsatire
+detsortehul
+skeptiskebella
+
+[mode]
+ellakarberg
+rosa_hatting
+mathildeaugustadam
+marieheyman
+louise_holmskov
+thuatruong
+claraagerled
+annakirstine__
+fuminatsuji
+
+[spisesteder]
+albertkorvell
+matipichci
+dorthe.loves.food
+maria.halse
+marieworsaae
+cphgoodfood

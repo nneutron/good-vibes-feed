@@ -1,7 +1,11 @@
 (() => {
   "use strict";
 
+  // Colors come from the design's six theme colors; new sections borrow the closest one.
   const THEMES = {
+    satire:      { label: "Satire",          glyph: "☺", cls: "t-music" },
+    spisesteder: { label: "Spisesteder",     glyph: "◒", cls: "t-recipes" },
+    mode:    { label: "Dansk mode",          glyph: "✿", cls: "t-fashion" },
     videos:  { label: "Virale videoer",      glyph: "▶", cls: "t-videos" },
     fashion: { label: "Dansk mode",          glyph: "✿", cls: "t-fashion" },
     recipes: { label: "Trending opskrifter", glyph: "◒", cls: "t-recipes" },
