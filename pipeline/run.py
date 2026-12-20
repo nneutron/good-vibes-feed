@@ -52,8 +52,6 @@ GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.1-flash-lite")
 ACCOUNTS_FILE = Path(__file__).resolve().parent / "accounts.txt"
 INSTAGRAM_PER_ACCOUNT = int(os.environ.get("INSTAGRAM_PER_ACCOUNT", "10"))
 APIFY_ACTOR = os.environ.get("APIFY_ACTOR", "apify~instagram-scraper")
-# Some profiles (age-restricted) can't be read by the main scraper; the reel scraper still gets their reels.
-APIFY_REEL_ACTOR = os.environ.get("APIFY_REEL_ACTOR", "apify~instagram-reel-scraper")
 
 # YouTube (off unless YOUTUBE_API_KEY is set)
 REGIONS = env_list("REGIONS", "DK,US,GB")
@@ -380,21 +378,6 @@ def fetch_instagram(token: str) -> list[dict]:
         "onlyPostsNewerThan": f"{WINDOW_DAYS} days",
         "addParentData": False,
     }, token)
-
-    restricted = []
-    for p in rows:
-        if isinstance(p, dict) and "restricted" in str(p.get("error", "")).lower():
-            name = username_of(p.get("inputUrl"))
-            if name in sections:
-                restricted.append(name)
-    if restricted:
-        log(f"  Henter reels fra begrænsede profiler med reel-scraperen: {', '.join(restricted)}")
-        rows += apify_run(APIFY_REEL_ACTOR, {
-            "username": restricted,
-            "resultsLimit": INSTAGRAM_PER_ACCOUNT,
-            "onlyPostsNewerThan": f"{WINDOW_DAYS} days",
-            "skipPinnedPosts": True,
-        }, token)
 
     items: dict[str, dict] = {}
     for p in rows:
