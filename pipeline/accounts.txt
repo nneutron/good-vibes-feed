@@ -4,9 +4,7 @@
 
 [satire]
 drp3
-p3xsatire
 detsortehul
-skeptiskebella
 
 [mode]
 ellakarberg
