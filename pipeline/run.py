@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Good Vibes Feed pipeline.
+"""Good Vibes Feed pipeline: makes the weekly edition.
 
-Fetches trending Instagram reels through Apify (YouTube is optional and off unless YOUTUBE_API_KEY is set), runs a vibe check with Gemini, groups repeats,
-ranks fairly and writes site/feed.json.
+Fetches this week's reels and posts from the accounts in pipeline/accounts.txt through Apify,
+runs a vibe check with Gemini, groups repeats, ranks within each category, saves small copies of
+the videos and images so they play on the site, and writes site/feed.json and site/videoer.csv.
+YouTube is optional and off unless YOUTUBE_API_KEY is set.
 
     python pipeline/run.py               # real run (needs APIFY_TOKEN, GEMINI_API_KEY)
     python pipeline/run.py --mock        # sample data and a fake vibe check, no keys needed
@@ -16,7 +18,10 @@ import csv
 import json
 import os
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
 import time
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
@@ -27,25 +32,55 @@ import requests
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_OUT = ROOT / "site" / "feed.json"
 SHEET_NAME = "videoer.csv"  # written next to feed.json, opens in Excel
+MEDIA_DIR = "media"         # next to feed.json; published from the "media" branch, not committed to main
 
 
 def env_list(name: str, default: str) -> list[str]:
     return [x.strip() for x in os.environ.get(name, default).split(",") if x.strip()]
 
 
-REGIONS = env_list("REGIONS", "DK,US,GB")
-CATEGORIES = env_list("CATEGORIES", "23,24,15")  # Comedy, Entertainment, Pets & Animals
 WINDOW_DAYS = int(os.environ.get("WINDOW_DAYS", "7"))
 MIN_SCORE = int(os.environ.get("MIN_SCORE", "7"))
-MAX_PER_CREATOR = int(os.environ.get("MAX_PER_CREATOR", "2"))
+MAX_PER_CREATOR = int(os.environ.get("MAX_PER_CREATOR", "3"))
+MAX_PER_SECTION = int(os.environ.get("MAX_PER_SECTION", "15"))
 MAX_SOURCE_SHARE = float(os.environ.get("MAX_SOURCE_SHARE", "0.4"))
-MAX_ITEMS = int(os.environ.get("MAX_ITEMS", "30"))  # only used for the platform share cap
+MAX_VIDEO_SECONDS = int(os.environ.get("MAX_VIDEO_SECONDS", "240"))
 BATCH_SIZE = 20
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.1-flash-lite")
-# Instagram via Apify: the main source
+
+# Instagram via Apify: the source. The Instagram Scraper returns reels, photos and carousels.
 ACCOUNTS_FILE = Path(__file__).resolve().parent / "accounts.txt"
-INSTAGRAM_PER_ACCOUNT = int(os.environ.get("INSTAGRAM_PER_ACCOUNT", "8"))
-APIFY_ACTOR = os.environ.get("APIFY_ACTOR", "apify~instagram-reel-scraper")
+INSTAGRAM_PER_ACCOUNT = int(os.environ.get("INSTAGRAM_PER_ACCOUNT", "10"))
+APIFY_ACTOR = os.environ.get("APIFY_ACTOR", "apify~instagram-scraper")
+
+# YouTube (off unless YOUTUBE_API_KEY is set)
+REGIONS = env_list("REGIONS", "DK,US,GB")
+CATEGORIES = env_list("CATEGORIES", "23,24,15")  # Comedy, Entertainment, Pets & Animals
+
+# Section id -> Danish label, in the order the app shows them.
+SECTIONS = {
+    "satire": "Satire",
+    "mode": "Dansk mode",
+    "opskrifter": "Opskrifter",
+    "spisesteder": "Spisesteder",
+    "videos": "Virale videoer",
+}
+DEFAULT_SECTION = "videos"
+
+SECTION_RULES = {
+    "videos": "Fun, wholesome or clever clips. Use the general lists as written.",
+    "satire": ("Danish satire and sketch comedy. Playful satire about public figures, politics, media and "
+               "everyday life is welcome when it is witty and not hateful; apply it the same way to every side. "
+               "Still reject real news footage, tragedy, violence, harassment and content that punches down."),
+    "mode": ("Danish fashion: outfits, styling, looks, hair and make-up. Creators often tag brands; that is fine "
+             "when the post is really about the style. Reject pure sales pitches, posts whose main point is a "
+             "discount code or giveaway, and body shaming."),
+    "opskrifter": ("Recipes and cooking at home: dishes, salads, baking, drinks, kitchen tips. Tagged products are "
+                   "fine when the post is really a recipe. Reject pure ads, giveaways and diet shaming."),
+    "spisesteder": ("Places to eat and drink, mainly in Denmark: restaurants, cafés, bakeries, bars, street food. "
+                    "Invited visits are fine when the post shows the place and the food. Reject pure ads, "
+                    "giveaways, home recipes (they belong in opskrifter) and harsh takedowns of a place."),
+}
 
 
 def load_accounts() -> dict[str, str]:
@@ -68,61 +103,33 @@ def load_accounts() -> dict[str, str]:
     return out
 
 
-# Section id -> Danish label, in the order the app shows them.
-SECTIONS = {
-    "satire": "Satire",
-    "mode": "Dansk mode",
-    "spisesteder": "Spisesteder",
-    "videos": "Virale videoer",
-}
-DEFAULT_SECTION = "videos"
-MAX_PER_SECTION = int(os.environ.get("MAX_PER_SECTION", "15"))
-
-SECTION_RULES = {
-    "videos": "Fun, wholesome or clever clips. Use the KEEP and REJECT lists as written.",
-    "satire": ("Danish satire and sketch comedy. Here playful satire about public figures, politics, media and "
-               "everyday life is welcome, as long as it is witty and not hateful; apply it the same way to every "
-               "side. Still reject real news footage, tragedy, violence, harassment and content that punches down."),
-    "mode": ("Danish fashion: outfits, styling, looks and trends. Creators often tag brands; that is fine when the "
-             "video is really about the style. Reject pure sales pitches, discount codes as the main point, and "
-             "body shaming."),
-    "spisesteder": ("Places to eat and drink, mainly in Denmark: restaurants, cafés, bakeries, street food. Tagged or "
-                    "invited visits are fine when the video shows the place and the food. Reject pure ads, "
-                    "giveaways and harsh takedowns of a place."),
-}
-
 # ---------------------------------------------------------------- vibe check
 
-VIBE_PROMPT = """You curate a calm, positive feed of trending online videos for one person in Denmark.
-For each item below, decide if it belongs in the feed. Each item has a section; the section's rule
-below comes first, then the general lists.
+VIBE_PROMPT = """You pick posts for a calm weekly edition of the best Instagram posts for one person in
+Denmark. For each item below, decide if it belongs. Each item has a section; the section's rule comes
+first, then the general lists.
 
 SECTION RULES:
 """ + "\n".join(f"- {k}: {v}" for k, v in SECTION_RULES.items()) + """
 
-KEEP: wholesome humor, animals, clever edits, relatable skits, fun trending audio, impressive skills.
-REJECT: politics, news, tragedy, accidents, violence, rage-bait, mean pranks, toxic arguments,
-celebrity drama, ads, clickbait, sexual content. When unsure, reject.
+GENERAL KEEP: wit, warmth, real skill, inspiration, good taste, things worth trying.
+GENERAL REJECT: real news, tragedy, accidents, violence, rage-bait, mean pranks, toxic arguments,
+harassment, celebrity drama, pure ads and giveaways, clickbait, sexual content. When unsure, reject.
 
 Fairness: judge the content, never the people in it. A creator's race, gender, sexuality, religion,
-age, body, disability, accent or language is never a reason to reject. Apply the politics rule the
-same way to every side.
+age, body, disability, accent or language is never a reason to reject. Apply satire and politics
+rules the same way to every side.
 
 For every item return:
 - id: the item's id, unchanged
 - keep: true or false
-- vibe_score: 0-10, how good it is for its section. For satire: how funny and clever it is.
-  For mode: how inspiring the style is. For spisesteder: how much it makes you want to go there.
-  For videos: how warm and joyful it is. Score 7 or more only if you would happily recommend it.
+- vibe_score: 0-10, how good it is for its section. Satire: how funny and clever. Mode: how
+  inspiring the style is. Opskrifter: how much you want to make it. Spisesteder: how much you want
+  to go there. Videos: how warm and joyful. Give 7 or more only if you would happily recommend it.
 - reason: if rejected, one of: politics, news, tragedy, accident, violence, rage_bait, mean_prank,
-  toxic, celebrity_drama, ad, clickbait, sexual, unsure, other. If kept: "ok".
-- trend: a short lowercase English key naming the trend or meme, so that copies of the same viral
-  clip or the same trend get the same key (e.g. "dog learns to wave")
-- title_da: a short Danish title in sentence case that says concretely what happens, who or what it is
-  about, or which place or dish it shows (max 60 characters). Use names of places and dishes from the
-  caption. No generic words like "sjov", "underholdende" or "video", no exclamation marks, no ALL CAPS.
-- note_da: one Danish sentence (max 90 characters) that adds a concrete detail from the caption, such
-  as the punchline's setup, the look's key piece, or the place's area and specialty. Not a review.
+  toxic, celebrity_drama, ad, clickbait, sexual, wrong_section, unsure, other. If kept: "ok".
+- trend: a short lowercase English key naming the trend, meme, dish or place, so that copies of the
+  same viral clip or the same trend get the same key (e.g. "dog learns to wave")
 
 Items (JSON):
 """
@@ -137,10 +144,8 @@ VIBE_SCHEMA = {
             "vibe_score": {"type": "INTEGER"},
             "reason": {"type": "STRING"},
             "trend": {"type": "STRING"},
-            "title_da": {"type": "STRING"},
-            "note_da": {"type": "STRING"},
         },
-        "required": ["id", "keep", "vibe_score", "reason", "trend", "title_da", "note_da"],
+        "required": ["id", "keep", "vibe_score", "reason", "trend"],
     },
 }
 
@@ -153,11 +158,10 @@ def gemini_vibe_check(items: list[dict], api_key: str) -> dict[str, dict]:
         payload_items = [
             {
                 "id": it["id"],
-                "title": it["title"],
-                "channel": it["channel"],
-                "description": it["description"][:300],
-                "tags": it.get("tags", [])[:10],
                 "section": it.get("section", DEFAULT_SECTION),
+                "kind": it.get("kind", "video"),
+                "creator": it["channel"],
+                "caption": it["description"][:600],
             }
             for it in batch
         ]
@@ -181,8 +185,7 @@ def gemini_vibe_check(items: list[dict], api_key: str) -> dict[str, dict]:
             data = r.json()
             break
         try:
-            text = data["candidates"][0]["content"]["parts"][0]["text"]
-            verdicts = json.loads(text)
+            verdicts = json.loads(data["candidates"][0]["content"]["parts"][0]["text"])
         except (KeyError, IndexError, TypeError, json.JSONDecodeError) as e:
             log(f"  Batch {start // BATCH_SIZE + 1}: kunne ikke læse svaret ({e}), alle afvist")
             verdicts = []
@@ -195,36 +198,37 @@ def gemini_vibe_check(items: list[dict], api_key: str) -> dict[str, dict]:
 
 
 REJECT_WORDS = {
-    "politics": ["election", "trump", "biden", "president", "valg", "minister"],
-    "news": ["breaking", "news", "live:", "nyheder"],
-    "tragedy": ["dies", "dead", "tragic", "funeral"],
-    "accident": ["crash", "accident", "fail compilation"],
-    "rage_bait": ["you won't believe", "exposed", "destroyed"],
-    "celebrity_drama": ["drama", "feud", "beef"],
-    "clickbait": ["gone wrong", "shocking", "(not clickbait)"],
+    "politics": ["election", "valgkamp"],
+    "news": ["breaking", "nyheder:"],
+    "ad": ["giveaway", "rabatkode"],
 }
 
 
 def mock_vibe_check(items: list[dict]) -> dict[str, dict]:
     out = {}
     for it in items:
-        text = (it["title"] + " " + it["description"]).lower()
-        reason = "ok"
-        for r, words in REJECT_WORDS.items():
-            if any(w in text for w in words):
-                reason = r
-                break
+        text = it["description"].lower()
+        reason = next((r for r, words in REJECT_WORDS.items() if any(w in text for w in words)), "ok")
         keep = reason == "ok"
-        out[it["id"]] = {
-            "id": it["id"],
-            "keep": keep,
-            "vibe_score": it.get("mock_score", 8) if keep else 2,
-            "reason": reason,
-            "trend": it.get("mock_trend", it["title"].lower()),
-            "title_da": it.get("mock_title_da", it["title"]),
-            "note_da": it.get("mock_note_da", ""),
-        }
+        out[it["id"]] = {"id": it["id"], "keep": keep, "vibe_score": it.get("mock_score", 8) if keep else 2,
+                         "reason": reason, "trend": it.get("mock_trend", it["id"])}
     return out
+
+
+# ---------------------------------------------------------------- captions
+
+TAG = r"[#@][\w.æøåÆØÅ]+"
+
+
+def clean_caption(caption: str) -> str:
+    """The post's own text, as written, without the block of hashtags at the end."""
+    lines = [ln.rstrip() for ln in (caption or "").strip().splitlines()]
+    # drop trailing lines that are only hashtags/mentions, dots or empty
+    while lines and re.fullmatch(rf"\s*(({TAG})\s*|[.·•\-_]\s*)*", lines[-1]):
+        lines.pop()
+    text = "\n".join(lines).strip()
+    text = re.sub(rf"(\s+#[\w.æøåÆØÅ]+)+\s*$", "", text).strip()  # hashtags at the end of the last line
+    return re.sub(r"\n{3,}", "\n\n", text)
 
 
 # ---------------------------------------------------------------- fetching
@@ -244,49 +248,30 @@ def fetch_youtube(api_key: str) -> list[dict]:
     items: dict[str, dict] = {}
     for region in REGIONS:
         for cat in CATEGORIES:
-            params = {
-                "part": "snippet,statistics,contentDetails",
-                "chart": "mostPopular",
-                "regionCode": region,
-                "videoCategoryId": cat,
-                "maxResults": 50,
-                "key": api_key,
-            }
+            params = {"part": "snippet,statistics,contentDetails", "chart": "mostPopular", "regionCode": region,
+                      "videoCategoryId": cat, "maxResults": 50, "key": api_key}
             r = requests.get("https://www.googleapis.com/youtube/v3/videos", params=params, timeout=30)
             if r.status_code != 200:
                 log(f"  YouTube {region}/{cat}: fejl {r.status_code}, springer over")
                 continue
-            got = r.json().get("items", [])
-            log(f"  YouTube {region}/{cat}: {len(got)} videoer")
-            for v in got:
+            for v in r.json().get("items", []):
                 vid = v["id"]
                 if vid in items:
-                    items[vid]["regions"].append(region)
                     continue
-                sn = v.get("snippet", {})
-                st = v.get("statistics", {})
+                sn, st = v.get("snippet", {}), v.get("statistics", {})
                 thumbs = sn.get("thumbnails", {})
-                thumb = (thumbs.get("high") or thumbs.get("medium") or thumbs.get("default") or {}).get("url", "")
                 items[vid] = {
-                    "id": f"yt_{vid}",
-                    "video_id": vid,
-                    "platform": "youtube",
+                    "id": f"yt_{vid}", "video_id": vid, "platform": "youtube", "kind": "video",
                     "url": f"https://www.youtube.com/watch?v={vid}",
-                    "title": sn.get("title", ""),
-                    "description": sn.get("description", ""),
-                    "tags": sn.get("tags", []),
-                    "channel": sn.get("channelTitle", ""),
-                    "channel_id": sn.get("channelId", ""),
+                    "title": sn.get("title", ""), "description": sn.get("description", ""),
+                    "channel": sn.get("channelTitle", ""), "channel_id": sn.get("channelId", ""),
                     "published_at": sn.get("publishedAt", ""),
-                    "thumbnail": thumb,
-                    "views": int(st.get("viewCount", 0) or 0),
-                    "likes": int(st.get("likeCount", 0) or 0),
-                    "comments": int(st.get("commentCount", 0) or 0),
-                    "shares": None,  # YouTube does not share this number
+                    "thumbnail": (thumbs.get("high") or thumbs.get("medium") or {}).get("url", ""),
+                    "images": [], "video_url": "",
+                    "views": int(st.get("viewCount", 0) or 0), "likes": int(st.get("likeCount", 0) or 0),
+                    "comments": int(st.get("commentCount", 0) or 0), "shares": None,
                     "duration": parse_duration(v.get("contentDetails", {}).get("duration", "")),
-                    "category": cat,
                     "section": "videos",
-                    "regions": [region],
                 }
     return list(items.values())
 
@@ -298,11 +283,11 @@ def first_int(d: dict, *keys: str) -> int | None:
 
 
 def section_for(post: dict, sections: dict[str, str]) -> str:
-    """The section of the account we asked for. Collab reels can have another owner, so also check inputUrl."""
+    """The section of the account we asked for. Collab posts can have another owner, so also check inputUrl."""
     owner = (post.get("ownerUsername") or "").lower()
     if owner in sections:
         return sections[owner]
-    source = str(post.get("inputUrl") or post.get("input") or "").lower().rstrip("/")
+    source = str(post.get("inputUrl") or "").lower().rstrip("/")
     for name, sec in sections.items():
         if source.endswith("/" + name) or source == name:
             return sec
@@ -310,25 +295,24 @@ def section_for(post: dict, sections: dict[str, str]) -> str:
 
 
 def fetch_instagram(token: str) -> list[dict]:
-    """This week's reels from the accounts in accounts.txt, via Apify's Instagram Reel Scraper.
+    """This week's reels, photos and carousels from the accounts in accounts.txt.
 
-    Free plan: $5 usage a month, about $2.60 per 1,000 reels, so keep accounts x INSTAGRAM_PER_ACCOUNT
-    under about 400 a week."""
+    Free plan: $5 usage a month, roughly $2.30-2.70 per 1,000 posts, so keep
+    accounts x INSTAGRAM_PER_ACCOUNT under about 400 a week."""
     sections = load_accounts()
-    accounts = list(sections)
-    if not accounts:
+    if not sections:
         log("  Instagram: pipeline/accounts.txt er tom, springer over")
         return []
-    url = f"https://api.apify.com/v2/acts/{APIFY_ACTOR}/run-sync-get-dataset-items"
     body = {
-        "username": accounts,
+        "directUrls": [f"https://www.instagram.com/{a}/" for a in sections],
+        "resultsType": "posts",
         "resultsLimit": INSTAGRAM_PER_ACCOUNT,
         "onlyPostsNewerThan": f"{WINDOW_DAYS} days",
-        "skipPinnedPosts": True,
-        "skipTrialReels": True,
+        "addParentData": False,
     }
+    url = f"https://api.apify.com/v2/acts/{APIFY_ACTOR}/run-sync-get-dataset-items"
     try:
-        r = requests.post(url, params={"token": token}, json=body, timeout=300)
+        r = requests.post(url, params={"token": token}, json=body, timeout=900)
         if r.status_code >= 400:
             try:
                 err = r.json().get("error", {})
@@ -341,16 +325,28 @@ def fetch_instagram(token: str) -> list[dict]:
     except (requests.RequestException, ValueError) as e:
         log(f"  Instagram: fejl ({e.__class__.__name__}), springer over")
         return []
+
     items: dict[str, dict] = {}
-    if isinstance(rows, list):
-        errors = [r for r in rows if isinstance(r, dict) and r.get("error")]
-        for e in errors[:10]:
-            log(f"  Apify: {e.get('error')} ({e.get('inputUrl') or e.get('username') or ''})")
     for p in rows if isinstance(rows, list) else []:
-        code = p.get("shortCode") or p.get("code")
-        if not code or code in items or p.get("error"):
+        if not isinstance(p, dict):
             continue
-        caption = (p.get("caption") or "").strip()
+        if p.get("error"):
+            log(f"  Apify: {p.get('error')} ({p.get('inputUrl') or ''})")
+            continue
+        code = p.get("shortCode")
+        if not code or code in items or p.get("isPinned"):
+            continue
+        ptype = (p.get("type") or "").lower()
+        if ptype == "video" or p.get("videoUrl"):
+            kind, images = "video", []
+        elif ptype == "sidecar":
+            kind = "carousel"
+            images = [u for u in (p.get("images") or []) if isinstance(u, str)]
+            images = images or [c.get("displayUrl") for c in p.get("childPosts") or [] if c.get("displayUrl")]
+        else:
+            kind = "image"
+            images = [p["displayUrl"]] if p.get("displayUrl") else []
+        caption = p.get("caption") or ""
         ts = p.get("timestamp") or ""
         if isinstance(ts, (int, float)):
             ts = datetime.fromtimestamp(ts, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -358,97 +354,60 @@ def fetch_instagram(token: str) -> list[dict]:
             "id": f"ig_{code}",
             "video_id": code,
             "platform": "instagram",
-            "url": p.get("url") or f"https://www.instagram.com/reel/{code}/",
-            "title": (caption.splitlines() or [""])[0][:120],
+            "kind": kind,
+            "url": p.get("url") or f"https://www.instagram.com/p/{code}/",
+            "title": clean_caption(caption),
             "description": caption,
-            "tags": p.get("hashtags") or [],
-            "channel": p.get("ownerUsername") or p.get("ownerFullName") or "",
+            "channel": p.get("ownerUsername") or "",
             "channel_id": str(p.get("ownerId") or p.get("ownerUsername") or ""),
             "published_at": ts,
             "thumbnail": p.get("displayUrl") or "",
-            "views": first_int(p, "videoPlayCount", "videoViewCount", "playsCount", "viewsCount", "playCount", "igPlayCount", "fbPlayCount") or 0,
+            "images": images[:10],
+            "video_url": p.get("videoUrl") or "",
+            "views": first_int(p, "videoPlayCount", "videoViewCount", "igPlayCount") or 0,
             "likes": first_int(p, "likesCount") or 0,
             "comments": first_int(p, "commentsCount") or 0,
-            "shares": first_int(p, "sharesCount", "reshareCount", "shareCount"),
+            "shares": first_int(p, "sharesCount", "reshareCount"),
             "duration": int(p.get("videoDuration") or 0),
-            "category": "",
             "section": section_for(p, sections),
-            "regions": [],
         }
     per_account = Counter(it["channel"].lower() for it in items.values())
-    quiet = [a for a in accounts if a not in per_account]
-    log(f"  Instagram: {len(items)} reels fra {len(per_account)} af {len(accounts)} konti")
+    kinds = Counter(it["kind"] for it in items.values())
+    quiet = [a for a in sections if a not in per_account]
+    log(f"  Instagram: {len(items)} opslag fra {len(per_account)} af {len(sections)} konti "
+        f"({kinds['video']} videoer, {kinds['image']} billeder, {kinds['carousel']} karruseller)")
     if quiet:
-        log(f"  Ingen nye reels fra: {', '.join(quiet)}")
+        log(f"  Intet nyt fra: {', '.join(quiet)}")
     return list(items.values())
 
 
 def mock_items() -> list[dict]:
     now = datetime.now(timezone.utc)
     samples = [
-        ("Puppy learns to wave hello", "Paws & Smiles", 2, 1_200_000, "dog learns to wave",
-         "Hvalpen der lærte at vinke", "Tre sekunder, der har gjort halvdelen af internettet glad.", 10),
-        ("My puppy finally waves back", "DogDays", 3, 400_000, "dog learns to wave",
-         "Endnu en vinkende hvalp", "Samme søde trend, ny hund.", 8),
-        ("Cat vs. cucumber, the gentle version", "Whisker Lab", 1, 850_000, "cat curious about cucumber",
-         "Katten og agurken", "Nysgerrighed i slowmotion, helt uden forskrækkelse.", 8),
-        ("Grandma reacts to her first skateboard trick", "Rolling Gran", 4, 2_300_000, "grandma skateboard",
-         "Mormor på skateboard", "Hun lander tricket og griner hele vejen hjem.", 9),
-        ("Domino run through the whole house", "Tumble Works", 5, 3_100_000, "domino house run",
-         "Dominobrikker gennem hele huset", "Fire minutter med perfekt timing og ro i maven.", 9),
-        ("Relatable: when the bus finally arrives", "Hverdagssketch", 2, 600_000, "bus arrives skit",
-         "Når bussen endelig kommer", "En lille sketch, alle kan genkende.", 7),
-        ("Otters holding hands while sleeping", "Wild & Calm", 6, 1_800_000, "otters holding hands",
-         "Oddere der holder i hånd", "De sover, og ingen giver slip.", 10),
-        ("Speed painting a sunset in 60 seconds", "Brush Minute", 3, 900_000, "speed painting sunset",
-         "En solnedgang på 60 sekunder", "Pensel, farver og et roligt minut.", 8),
-        ("Barista latte art battle", "Foam Friends", 1, 700_000, "latte art",
-         "Latte art på et nyt niveau", "Mælkeskum, der bliver til små kunstværker.", 8),
-        ("Kids choir sings with trending audio", "Little Voices", 2, 1_100_000, "kids choir trending audio",
-         "Børnekor synger ugens lyd", "Den sang, du har hørt overalt, bare gladere.", 9),
-        ("BREAKING: Election results live", "News 24", 0, 5_000_000, "election", "", "", 0),
-        ("Celebrity feud gets worse", "Gossip Daily", 1, 4_000_000, "celebrity feud", "", "", 0),
-        ("Prank GONE WRONG (shocking)", "Prank Bros", 2, 2_000_000, "prank", "", "", 0),
-        ("Old video: dog surfing", "Beach Dogs", 12, 9_000_000, "dog surfing", "Hund på surfbræt", "", 9),
-        ("Juggling five balls on a unicycle", "Skill Street", 3, 500_000, "unicycle juggling",
-         "Jonglering på ethjulet cykel", "Fem bolde, ét hjul og fuld kontrol.", 8),
-        ("Duck family crosses the road with police help", "Paws & Smiles", 4, 1_400_000, "duck family crossing",
-         "Andefamilien får hjælp over vejen", "Trafikken venter tålmodigt på de små.", 9),
-        ("Puppy learns to sit in 3 days", "Paws & Smiles", 5, 300_000, "puppy training",
-         "Hvalpen lærer at sidde", "Lidt tålmodighed og mange godbidder.", 7),
-        ("IG: golden retriever meets snow for the first time", "@sunnygolden", 2, 2_700_000, "dog first snow",
-         "Hunden der møder sne for første gang", "Ren glæde i hvert eneste hop.", 10),
-        ("IG: tiny kitchen, perfect pancake flip", "@morgenmad", 3, 950_000, "pancake flip",
-         "Den perfekte pandekagevending", "Et lille køkken og en stor sejr.", 8),
-        ("IG: grandpa learns the trending dance", "@farfardanser", 1, 1_600_000, "grandpa trending dance",
-         "Farfar lærer ugens dans", "Han har styr på trinene, og hele familien griner.", 9),
+        ("satire", "video", "drp3", "Kort eller billet, tak.\n\nNår kontrollen tager det lidt for seriøst 🎫 #satire #p3", 480_000),
+        ("satire", "video", "skeptiske_bella", "Skeptiske Bella tester julens nye trends, så du ikke behøver.", 210_000),
+        ("satire", "video", "detsortehul", "Ugens nyheder, som de burde være blevet fortalt.", 95_000),
+        ("mode", "carousel", "lunaklestrup", "Tre måder at style den lange uldfrakke på i december ❄️", 0),
+        ("mode", "video", "wilen_store", "Nyt i butikken: strik i havremel og en ternet nederdel.", 31_000),
+        ("mode", "image", "ellakarberg", "Søndagstøj.", 0),
+        ("opskrifter", "video", "salatboden", "Vintersalat med bagt græskar, granatæble og ristede hasselnødder 🎃\n\nOpskrift i kommentarerne.\n.\n.\n#salat #vintersalat #opskrift", 150_000),
+        ("opskrifter", "carousel", "salatboden", "Julefrokostens bedste rødkålssalat. Gem den til juleaften.", 0),
+        ("opskrifter", "video", "busrasezeryilmaz", "Hjemmelavet pide med spinat og feta.", 88_000),
+        ("spisesteder", "video", "albertkorvell", "Stadig På Kortet ep. 3: Les Trois Cochons på Værnedamsvej.", 136_000),
+        ("spisesteder", "image", "dorthe.loves.food", "Morgenbrød hos Juno the Bakery på Østerbro 🥐", 0),
+        ("spisesteder", "video", "matipichci", "GIVEAWAY: vind et gavekort, brug rabatkode MATI10", 30_000),
     ]
     items = []
-    for i, (title, channel, days, views, trend, tda, nda, score) in enumerate(samples):
+    for i, (section, kind, user, caption, views) in enumerate(samples):
         items.append({
-            "id": f"mock_{i}",
-            "video_id": "",
-            "platform": "instagram",
-            "section": ["satire", "mode", "spisesteder"][i % 3],
-            "url": "",
-            "title": title.removeprefix("IG: "),
-            "description": "",
-            "tags": [],
-            "channel": channel,
-            "channel_id": channel.lower().replace(" ", "-"),
-            "published_at": (now - timedelta(days=days, hours=i)).strftime("%Y-%m-%dT%H:%M:%SZ"),
-            "thumbnail": "",
-            "views": views,
-            "likes": views // 30,
-            "comments": views // 900,
-            "shares": views // 200,
-            "duration": 60 + i * 7,
-            "category": "24",
-            "regions": ["DK"],
-            "mock_trend": trend,
-            "mock_title_da": tda or title,
-            "mock_note_da": nda,
-            "mock_score": score,
+            "id": f"mock_{i}", "video_id": "", "platform": "instagram", "kind": kind, "url": "",
+            "title": clean_caption(caption), "description": caption,
+            "channel": user, "channel_id": user,
+            "published_at": (now - timedelta(days=i % 6, hours=i)).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "thumbnail": "", "images": [], "video_url": "",
+            "views": views, "likes": 1500 + i * 700, "comments": 40 + i, "shares": None,
+            "duration": 45 if kind == "video" else 0, "section": section,
+            "mock_trend": f"t{i}", "mock_score": 7 + i % 3,
         })
     return items
 
@@ -456,7 +415,8 @@ def mock_items() -> list[dict]:
 # ---------------------------------------------------------------- grouping and ranking
 
 WORD = re.compile(r"[a-z0-9æøå]+")
-STOP = {"the", "a", "an", "and", "of", "to", "in", "on", "my", "with", "for", "is", "i", "this", "you"}
+STOP = {"the", "a", "an", "and", "of", "to", "in", "on", "my", "with", "for", "is", "this", "you",
+        "og", "i", "på", "en", "et", "det", "den", "til", "med", "er", "at", "af", "jeg", "du"}
 
 
 def words(s: str) -> set[str]:
@@ -468,7 +428,7 @@ def jaccard(a: set[str], b: set[str]) -> float:
 
 
 def group_repeats(items: list[dict]) -> list[list[dict]]:
-    """Group copies of the same viral clip or trend. Same trend key, or very similar titles."""
+    """Group copies of the same clip or trend within a section: same trend key, or very similar text."""
     groups: list[list[dict]] = []
     keys: list[tuple[str, set[str]]] = []
     for it in items:
@@ -492,46 +452,32 @@ def popularity(it: dict, now: datetime) -> float:
     except ValueError:
         return 0.0
     hours = max((now - published).total_seconds() / 3600, 1.0)
-    # Some reels come without a play count; likes are a rough stand-in (about 1 like per 30 plays).
+    # Photos and some reels have no play count; likes are a rough stand-in (about 1 like per 30 plays).
     reach = it["views"] or (it.get("likes") or 0) * 30
     return reach / hours
 
 
 def add_boost(items: list[dict], now: datetime) -> None:
-    """How much better a reel does than the same account's other reels this week (views per hour vs median)."""
+    """How much better a post does than the same account's other posts this week."""
     by_creator: dict[str, list[float]] = defaultdict(list)
     for it in items:
         by_creator[it["channel"]].append(popularity(it, now))
-    medians = {}
-    for c, vals in by_creator.items():
-        vals = sorted(vals)
-        medians[c] = vals[len(vals) // 2] if vals else 0
+    medians = {c: sorted(v)[len(v) // 2] for c, v in by_creator.items() if v}
     for it in items:
         m = medians.get(it["channel"]) or 0
         it["boost"] = popularity(it, now) / m if m > 0 else 1.0
 
 
-def percentile_of(items: list[dict], key: str, out: str) -> None:
-    by_platform: dict[str, list[dict]] = defaultdict(list)
+def percentile_of(items: list[dict], key, out: str) -> None:
+    """Percentile within each platform and section, so big numbers in one place don't crowd out another."""
+    groups: dict[tuple, list[dict]] = defaultdict(list)
     for it in items:
-        by_platform[(it["platform"], it.get("section"))].append(it)
-    for plist in by_platform.values():
-        plist.sort(key=lambda x: x.get(key, 0))
+        groups[(it["platform"], it.get("section"))].append(it)
+    for plist in groups.values():
+        plist.sort(key=key)
         n = len(plist)
         for i, it in enumerate(plist):
             it[out] = (i + 1) / n if n > 1 else 1.0
-
-
-def add_percentiles(items: list[dict], now: datetime) -> None:
-    """Rank each item against others from the same platform."""
-    by_platform: dict[str, list[dict]] = defaultdict(list)
-    for it in items:
-        by_platform[(it["platform"], it.get("section"))].append(it)
-    for plist in by_platform.values():
-        plist.sort(key=lambda x: popularity(x, now))
-        n = len(plist)
-        for i, it in enumerate(plist):
-            it["percentile"] = (i + 1) / n if n > 1 else 1.0
 
 
 def select_fair(items: list[dict], stats: Counter) -> list[dict]:
@@ -539,18 +485,17 @@ def select_fair(items: list[dict], stats: Counter) -> list[dict]:
     platforms = {it["platform"] for it in items}
     per_creator: Counter = Counter()
     per_platform: Counter = Counter()
-    # With one platform the 40% cap cannot apply; it starts working once a second source is added.
-    platform_cap = max(1, int(MAX_ITEMS * MAX_SOURCE_SHARE)) if len(platforms) > 1 else MAX_ITEMS
+    platform_cap = max(1, int(MAX_PER_SECTION * MAX_SOURCE_SHARE)) if len(platforms) > 1 else MAX_PER_SECTION
     chosen = []
     for it in items:
         if len(chosen) >= MAX_PER_SECTION:
-            stats["cut_max_items"] += 1
-            it["status"] = "ikke plads i feedet"
+            stats["cut_max_per_section"] += 1
+            it["status"] = "ikke plads i kategorien"
             continue
         creator = (it["platform"], it["channel_id"] or it["channel"])
         if per_creator[creator] >= MAX_PER_CREATOR:
             stats["cut_max_per_creator"] += 1
-            it["status"] = "max 2 pr. skaber"
+            it["status"] = f"max {MAX_PER_CREATOR} pr. skaber"
             continue
         if per_platform[it["platform"]] >= platform_cap:
             stats["cut_platform_share"] += 1
@@ -563,11 +508,98 @@ def select_fair(items: list[dict], stats: Counter) -> list[dict]:
     return chosen
 
 
+# ---------------------------------------------------------------- media
+
+def download(url: str, dest: Path) -> None:
+    for attempt in range(2):
+        try:
+            with requests.get(url, timeout=60, stream=True, headers={"User-Agent": "Mozilla/5.0"}) as r:
+                r.raise_for_status()
+                with dest.open("wb") as f:
+                    for chunk in r.iter_content(1 << 16):
+                        f.write(chunk)
+            return
+        except requests.RequestException:
+            if attempt:
+                raise
+            time.sleep(3)
+
+
+def save_image(url: str, dest: Path, width: int = 720) -> bool:
+    from io import BytesIO
+
+    from PIL import Image
+
+    try:
+        r = requests.get(url, timeout=30, headers={"User-Agent": "Mozilla/5.0"})
+        r.raise_for_status()
+        img = Image.open(BytesIO(r.content)).convert("RGB")
+        img.thumbnail((width, width * 2))
+        img.save(dest, "JPEG", quality=80, optimize=True, progressive=True)
+        return True
+    except Exception as e:  # noqa: BLE001 - a missing image is fine, the app shows a calm placeholder
+        log(f"  Billede mangler: {dest.name} ({e.__class__.__name__})")
+        return False
+
+
+def save_video(url: str, dest: Path) -> bool:
+    """A small copy that plays on the site: 540 px wide H.264, quiet bitrate, starts streaming at once."""
+    if not shutil.which("ffmpeg"):
+        log("  ffmpeg mangler, kan ikke gemme videoer")
+        return False
+    with tempfile.TemporaryDirectory() as tmp:
+        src = Path(tmp) / "in.mp4"
+        try:
+            download(url, src)
+        except requests.RequestException as e:
+            log(f"  Video kunne ikke hentes: {dest.name} ({e.__class__.__name__})")
+            return False
+        cmd = ["ffmpeg", "-y", "-loglevel", "error", "-i", str(src), "-t", str(MAX_VIDEO_SECONDS),
+               "-vf", "scale='min(540,iw)':-2", "-c:v", "libx264", "-preset", "veryfast", "-crf", "29",
+               "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart", str(dest)]
+        done = subprocess.run(cmd, capture_output=True, text=True)
+        if done.returncode != 0:
+            log(f"  Video kunne ikke omkodes: {dest.name} ({done.stderr.strip()[:120]})")
+            return False
+    return True
+
+
+def save_media(chosen: list[dict], folder: Path, stats: Counter) -> list[dict]:
+    """Saves covers, carousel images and videos for the chosen posts. Drops posts whose media failed."""
+    if folder.exists():
+        shutil.rmtree(folder)
+    folder.mkdir(parents=True)
+    kept = []
+    for it in chosen:
+        base = re.sub(r"[^A-Za-z0-9_-]", "_", it["id"])
+        cover = ""
+        if it["thumbnail"] and save_image(it["thumbnail"], folder / f"{base}-cover.jpg"):
+            cover = f"{MEDIA_DIR}/{base}-cover.jpg"
+        local_images = []
+        for n, url in enumerate(it["images"][:10]):
+            if url and save_image(url, folder / f"{base}-{n}.jpg", width=1080):
+                local_images.append(f"{MEDIA_DIR}/{base}-{n}.jpg")
+        video = ""
+        if it["kind"] == "video" and it["platform"] == "instagram":
+            if it["video_url"] and save_video(it["video_url"], folder / f"{base}.mp4"):
+                video = f"{MEDIA_DIR}/{base}.mp4"
+            else:
+                stats["cut_media_failed"] += 1
+                it["status"] = "videoen kunne ikke hentes"
+                continue
+        elif it["kind"] != "video" and not local_images:
+            stats["cut_media_failed"] += 1
+            it["status"] = "billedet kunne ikke hentes"
+            continue
+        it["local_cover"] = cover or (local_images[0] if local_images else "")
+        it["local_images"], it["local_video"] = local_images, video
+        kept.append(it)
+    size = sum(f.stat().st_size for f in folder.iterdir()) / 1e6
+    log(f"  Medier gemt: {len(kept)} opslag, {size:.0f} MB")
+    return kept
+
+
 # ---------------------------------------------------------------- main
-
-def capitalize(text: str) -> str:
-    return text[:1].upper() + text[1:]
-
 
 def log(msg: str) -> None:
     print(msg, flush=True)
@@ -578,29 +610,26 @@ def public_item(it: dict) -> dict:
         "id": it["id"],
         "section": it.get("section", DEFAULT_SECTION),
         "platform": it["platform"],
-        "video_id": it["video_id"],
-        "url": it["url"],
-        "title": it["title_da"] or it["title"],
-        "original_title": it["title"],
-        "note": it["note_da"],
+        "kind": it.get("kind", "video"),
+        "video_id": it["video_id"] if it["platform"] == "youtube" else "",
+        "text": it["title"],
         "creator": it["channel"],
-        "views": it["views"],
-        "thumbnail": it["thumbnail"],
+        "cover": it.get("local_cover", ""),
+        "images": it.get("local_images", []),
+        "video": it.get("local_video", ""),
         "published_at": it["published_at"],
         "duration": it["duration"],
-        "vibe_score": it["vibe_score"],
-        "also_seen": it.get("also_seen", 0),
     }
 
 
-def run(mock: bool) -> dict:
+def run(mock: bool, with_media: bool, media_folder: Path) -> dict:
     now = datetime.now(timezone.utc)
     stats: Counter = Counter()
 
-    log("1. Henter trending videoer")
+    log("1. Henter ugens opslag")
     if mock:
         raw = mock_items()
-        log(f"  Mock: {len(raw)} eksempelvideoer")
+        log(f"  Mock: {len(raw)} eksempelopslag")
     else:
         yt_key = (os.environ.get("YOUTUBE_API_KEY") or "").strip()
         apify_token = (os.environ.get("APIFY_TOKEN") or "").strip()
@@ -612,12 +641,13 @@ def run(mock: bool) -> dict:
         if apify_token:
             raw += fetch_instagram(apify_token)
         if not raw:
-            # Exit with an error so nothing is committed and last week's feed stays online.
-            sys.exit("Ingen videoer hentet denne gang. Sidste uges feed bliver liggende.")
+            # Exit with an error so nothing is committed and last week's edition stays online.
+            sys.exit("Ingen opslag hentet denne gang. Sidste uges udgave bliver liggende.")
     stats["fetched"] = len(raw)
     for it in raw:
         stats[f"fetched_{it['platform']}"] += 1
         it["status"] = ""
+        it["vibe_score"] = None
 
     cutoff = now - timedelta(days=WINDOW_DAYS)
     fresh = []
@@ -630,7 +660,7 @@ def run(mock: bool) -> dict:
             fresh.append(it)
         else:
             stats["rejected_too_old"] += 1
-            it["status"] = "ældre end 7 dage"
+            it["status"] = f"ældre end {WINDOW_DAYS} dage"
     log(f"  {len(fresh)} fra de sidste {WINDOW_DAYS} dage")
     add_boost(fresh, now)
 
@@ -650,49 +680,43 @@ def run(mock: bool) -> dict:
             stats["rejected_no_verdict"] += 1
             it["status"] = "ikke vurderet"
             continue
+        it["vibe_score"] = int(v.get("vibe_score", 0) or 0)
         if not v.get("keep"):
             stats[f"rejected_{v.get('reason') or 'other'}"] += 1
             it["status"] = f"afvist: {v.get('reason') or 'other'}"
-            it["vibe_score"] = int(v.get("vibe_score", 0) or 0)
             continue
-        if int(v.get("vibe_score", 0)) < MIN_SCORE:
+        if it["vibe_score"] < MIN_SCORE:
             stats["rejected_low_score"] += 1
             it["status"] = "for lav vibe score"
-            it["vibe_score"] = int(v.get("vibe_score", 0) or 0)
             continue
-        it.update({
-            "vibe_score": int(v["vibe_score"]),
-            "trend": v.get("trend", ""),
-            "title_da": capitalize((v.get("title_da") or "").strip()),
-            "note_da": capitalize((v.get("note_da") or "").strip()),
-        })
+        it["trend"] = v.get("trend", "")
         kept.append(it)
     stats["passed_vibe_check"] = len(kept)
 
     log("3. Grupperer gentagelser og rangerer")
-    add_percentiles(kept, now)
+    percentile_of(kept, lambda x: popularity(x, now), "percentile")
+    percentile_of(kept, lambda x: x.get("boost", 1.0), "boost_percentile")
     for it in kept:
-        it.setdefault("boost", 1.0)
-    percentile_of(kept, "boost", "boost_percentile")
-    for it in kept:
-        # Reach this week, how much it beats the account's normal level, and how good the vibe is.
+        # Reach this week, how much it beats the account's normal level, and how good it is.
         it["rank_score"] = 0.4 * it["percentile"] + 0.3 * it["boost_percentile"] + 0.3 * it["vibe_score"] / 10
     best = []
     for group in group_repeats(kept):
         group.sort(key=lambda x: x["rank_score"], reverse=True)
-        top = group[0]
-        top["also_seen"] = len(group) - 1
         stats["merged_repeats"] += len(group) - 1
         for dup in group[1:]:
             dup["status"] = "gentagelse af samme trend"
-        best.append(top)
+        best.append(group[0])
     chosen = []
     for sid in SECTIONS:
-        part = [it for it in best if it.get("section", DEFAULT_SECTION) == sid]
-        picked = select_fair(part, stats)
-        if picked:
-            log(f"  {SECTIONS[sid]}: {len(picked)} vist")
-        chosen += picked
+        chosen += select_fair([it for it in best if it.get("section", DEFAULT_SECTION) == sid], stats)
+
+    if with_media and not mock:
+        log("4. Gemmer videoer og billeder")
+        chosen = save_media(chosen, media_folder, stats)
+    for sid in SECTIONS:
+        n = sum(1 for it in chosen if it.get("section") == sid)
+        if n:
+            log(f"  {SECTIONS[sid]}: {n} vist")
     stats["shown"] = len(chosen)
 
     return {
@@ -710,88 +734,18 @@ def run(mock: bool) -> dict:
     }
 
 
-def main() -> None:
-    ap = argparse.ArgumentParser(description="Good Vibes Feed pipeline")
-    ap.add_argument("--mock", action="store_true", help="brug eksempeldata og et falsk vibe check")
-    ap.add_argument("--dry-run", action="store_true", help="vis resultatet uden at gemme")
-    ap.add_argument("--out", default=str(DEFAULT_OUT), help="hvor feed.json skal gemmes")
-    args = ap.parse_args()
-
-    feed = run(args.mock)
-    rows = feed.pop("_rows")
-    s = feed["stats"]
-
-    log("4. Resultat")
-    log(f"  Hentet: {s.get('fetched', 0)}")
-    log(f"  Bestod vibe check: {s.get('passed_vibe_check', 0)}")
-    log(f"  Vist i feedet: {s.get('shown', 0)}")
-    rejected = {k: v for k, v in s.items() if k.startswith(("rejected_", "cut_")) or k == "merged_repeats"}
-    for k, v in sorted(rejected.items(), key=lambda kv: -kv[1]):
-        log(f"    {k}: {v}")
-
-    if args.dry_run:
-        for it in feed["sections"][0]["items"]:
-            log(f"  [{it['vibe_score']}] {it['title']}  ({it['creator']})")
-        log("Dry run: intet gemt.")
-        return
-
-    out = Path(args.out)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    save_thumbnails(feed, out.parent / "thumbs")
-    out.write_text(json.dumps(feed, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    log(f"Gemt i {out}")
-    sheet = out.parent / SHEET_NAME
-    write_sheet(rows, sheet)
-    log(f"Excel-ark gemt i {sheet}")
-
-
-def save_thumbnails(feed: dict, folder: Path) -> None:
-    """Keep small copies of the cover images: Instagram's image links expire after a few days."""
-    from io import BytesIO
-
-    from PIL import Image
-
-    folder.mkdir(parents=True, exist_ok=True)
-    for old in folder.glob("*.jpg"):
-        old.unlink()
-    saved = 0
-    for section in feed["sections"]:
-        for it in section["items"]:
-            url = it.get("thumbnail") or ""
-            it["thumbnail"] = ""
-            if not url.startswith("http"):
-                continue
-            try:
-                for attempt in range(2):
-                    try:
-                        r = requests.get(url, timeout=30, headers={"User-Agent": "Mozilla/5.0"})
-                        r.raise_for_status()
-                        break
-                    except requests.ConnectionError:
-                        if attempt:
-                            raise
-                        time.sleep(3)
-                img = Image.open(BytesIO(r.content)).convert("RGB")
-                img.thumbnail((480, 960))
-                name = re.sub(r"[^A-Za-z0-9_-]", "_", it["id"]) + ".jpg"
-                img.save(folder / name, "JPEG", quality=78, optimize=True, progressive=True)
-                it["thumbnail"] = f"thumbs/{name}"
-                saved += 1
-            except Exception as e:  # a missing cover is fine; the app shows a calm placeholder
-                log(f"  Billede mangler for {it['id']} ({e.__class__.__name__})")
-    log(f"  {saved} billeder gemt")
-
-
 SHEET_COLUMNS = [
-    ("Kategori", "section"), ("Platform", "platform"), ("Titel", "title"), ("Skaber", "channel"), ("Visninger", "views"),
-    ("Likes", "likes"), ("Kommentarer", "comments"), ("Delinger", "shares"), ("Udgivet", "published_at"),
-    ("Gange over kontoens normale", "boost"), ("Vibe score", "vibe_score"), ("Status", "status"), ("Link", "url"),
+    ("Kategori", "section"), ("Type", "kind"), ("Tekst", "title"), ("Skaber", "channel"),
+    ("Visninger", "views"), ("Likes", "likes"), ("Kommentarer", "comments"), ("Delinger", "shares"),
+    ("Udgivet", "published_at"), ("Gange over kontoens normale", "boost"), ("Vibe score", "vibe_score"),
+    ("Status", "status"), ("Link", "url"),
 ]
+KIND_LABELS = {"video": "Video", "image": "Billede", "carousel": "Karrusel"}
 
 
 def write_sheet(rows: list[dict], path: Path) -> None:
-    """All fetched videos, most viewed first. Semicolons and a BOM so Danish Excel opens it directly."""
-    rows = sorted(rows, key=lambda r: r.get("views") or 0, reverse=True)
+    """All fetched posts, most viewed first. Semicolons and a BOM so Danish Excel opens it directly."""
+    rows = sorted(rows, key=lambda r: (r.get("views") or 0, r.get("likes") or 0), reverse=True)
     with path.open("w", encoding="utf-8-sig", newline="") as f:
         w = csv.writer(f, delimiter=";")
         w.writerow([c for c, _ in SHEET_COLUMNS])
@@ -799,16 +753,53 @@ def write_sheet(rows: list[dict], path: Path) -> None:
             out = []
             for _, key in SHEET_COLUMNS:
                 v = r.get(key)
-                if key == "boost" and v is not None:
-                    v = f"{v:.1f}".replace(".", ",")
-                if key == "published_at" and v:
-                    v = str(v)[:10]
                 if key == "section":
                     v = SECTIONS.get(v, v)
-                if key == "platform":
-                    v = {"youtube": "YouTube", "instagram": "Instagram"}.get(v, v)
+                elif key == "kind":
+                    v = KIND_LABELS.get(v, v)
+                elif key == "title" and v:
+                    v = " ".join(str(v).split())[:200]
+                elif key == "boost" and v is not None:
+                    v = f"{v:.1f}".replace(".", ",")
+                elif key == "published_at" and v:
+                    v = str(v)[:10]
                 out.append("" if v is None else v)
             w.writerow(out)
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description="Good Vibes Feed pipeline")
+    ap.add_argument("--mock", action="store_true", help="brug eksempeldata og et falsk vibe check")
+    ap.add_argument("--dry-run", action="store_true", help="vis resultatet uden at gemme")
+    ap.add_argument("--out", default=str(DEFAULT_OUT), help="hvor feed.json skal gemmes")
+    args = ap.parse_args()
+
+    out = Path(args.out)
+    feed = run(args.mock, with_media=not args.dry_run, media_folder=out.parent / MEDIA_DIR)
+    rows = feed.pop("_rows")
+    s = feed["stats"]
+
+    log("5. Resultat")
+    log(f"  Hentet: {s.get('fetched', 0)}")
+    log(f"  Bestod vibe check: {s.get('passed_vibe_check', 0)}")
+    log(f"  Vist: {s.get('shown', 0)}")
+    rejected = {k: v for k, v in s.items() if k.startswith(("rejected_", "cut_")) or k == "merged_repeats"}
+    for k, v in sorted(rejected.items(), key=lambda kv: -kv[1]):
+        log(f"    {k}: {v}")
+
+    if args.dry_run:
+        for sec in feed["sections"]:
+            log(f"  {sec['label']}")
+            for it in sec["items"]:
+                log(f"    [{it['kind']}] {it['text'][:70]!r}  ({it['creator']})")
+        log("Dry run: intet gemt.")
+        return
+
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(feed, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    log(f"Gemt i {out}")
+    write_sheet(rows, out.parent / SHEET_NAME)
+    log(f"Excel-ark gemt i {out.parent / SHEET_NAME}")
 
 
 if __name__ == "__main__":

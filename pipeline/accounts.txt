@@ -6,6 +6,8 @@
 drp3
 skeptiske_bella
 detsortehul
+brotherofdanishzehen
+andershemmingsendk
 
 [mode]
 lunaklestrup
@@ -16,9 +18,21 @@ rosa_hatting
 thuatruong
 claraagerled
 louise_holmskov
+maysilja
+amalienorstef
+christina_lundsteen
+signe_hm
 
 [opskrifter]
 salatboden
+_louiselindberg
+juliemarieeats
+busrasezeryilmaz
+gourministeriet
+frederikkewaerens
+matildesmad
+sankesnilde
+majachocolat
 
 [spisesteder]
 albertkorvell

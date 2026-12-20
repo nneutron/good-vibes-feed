@@ -1,5 +1,5 @@
 // Offline support: the app shell is cached, feed.json is fetched fresh when online.
-const CACHE = "goodvibes-v2";
+const CACHE = "goodvibes-v3";
 const SHELL = ["./", "index.html", "styles.css", "app.js", "manifest.webmanifest", "icons/icon.svg", "icons/icon-192.png"];
 
 self.addEventListener("install", (e) => {
@@ -17,6 +17,8 @@ self.addEventListener("activate", (e) => {
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET" || url.origin !== location.origin) return;
+  // Videos and images change every week and are large: let the browser fetch them directly.
+  if (url.pathname.includes("/media/")) return;
   // Network first, so a new feed or app version shows up right away; cache as fallback offline.
   e.respondWith(
     fetch(e.request)

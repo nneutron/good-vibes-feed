@@ -1,6 +1,6 @@
 # Good Vibes Feed — designguide v2
 
-En rolig, moderne app til ugens bedste reels. Den skal føles som at slå op i et godt magasin søndag morgen, ikke som at scrolle i en app, der vil have din opmærksomhed. Den har en begyndelse og en slutning.
+En rolig, moderne app til ugens bedste videoer og opslag. Den skal føles som at slå op i et godt magasin søndag morgen, ikke som at scrolle i en app, der vil have din opmærksomhed. Den har en begyndelse og en slutning.
 
 Fire ord styrer alle valg: **Roligt, luftigt, ærligt, færdigt.**
 
@@ -30,6 +30,7 @@ Hver kategori har én farve. Den bruges kun til en lille prik og kategoriens nav
 | --- | --- | --- | --- |
 | Satire | `cat-satire` | #5E5A86 Lavendel | #B9B4E0 |
 | Dansk mode | `cat-mode` | #8E5550 Rosé | #E2B3AE |
+| Opskrifter | `cat-opskrifter` | #62702F Oliven | #CBD49A |
 | Spisesteder | `cat-spisesteder` | #7A5A1E Okker | #E0C083 |
 | Virale videoer | `cat-videos` | #3F5E4C Salvie | #A9C7B2 |
 
@@ -73,13 +74,13 @@ Der er kun én handling på et kort: **Gem**. Hele kortet åbner videoen. Der er
 
 ## Kort
 
-Reels er lodrette, så billedet er **4:5** (ikke 4:3), med `radius-lg` på alle hjørner og ingen ramme. Under billedet: en metalinje med kategoriens prik og navn, skaberen og dagen, så titlen i `heading-3`, så én linje note i `body` og `text-2`. Til højre for metalinjen sidder Gem-knappen. Kort har ingen skygge og ingen baggrund: de hviler direkte på siden.
+Reels er lodrette, så billedet er **4:5** (ikke 4:3), med `radius-lg` på alle hjørner og ingen ramme. Nederst til venstre i billedet sidder et lille rundt mærke: en play-trekant for video, to firkanter for flere billeder, intet for ét billede. Under billedet: en metalinje med skaberen og dagen, så opslagets egen tekst fra Instagram i `heading-3`, højst tre linjer. Der er ingen opsummering og ingen underrubrik. Til højre for metalinjen sidder Gem-knappen. Kort har ingen skygge og ingen baggrund: de hviler direkte på siden.
 
 Mangler billedet, vises en `muted` flade i samme form med kategoriens prik i midten.
 
 ## Afspiller
 
-Et tryk på et kort åbner videoen i et ark, der fylder hele skærmen på mobil og er centreret på desktop (`reading-max`, `radius-xl`, `shadow-lg`, `scrim` bagved). Øverst til højre: Luk. Under videoen: titel, note, og to knapper ved siden af hinanden: **Gem** (rolig) og **Åbn på Instagram** (primær). Nederst: **Næste video**, så man kan se ugens udvalg i ro uden at gå tilbage.
+Et tryk på et kort åbner opslaget i et ark, der fylder hele skærmen på mobil og er centreret på desktop (`reading-max`, `radius-xl`, `shadow-lg`, `scrim` bagved). Øverst til højre: Luk. Videoer spiller direkte i arket med lyd og almindelige kontroller. Flere billeder ligger side om side og swipes; på desktop er der pile, og en lille tæller viser 1 / 5. Under mediet står hele opslagets tekst i `body-lg`. Nederst to knapper ved siden af hinanden: **Gem** (rolig) og **Næste** (kant), så man kan se ugens udvalg i ro uden at gå tilbage. Appen sender aldrig brugeren videre til Instagram.
 
 ## Bevægelse
 
@@ -87,4 +88,4 @@ Langsom og blød: `280ms cubic-bezier(0.2, 0.8, 0.2, 1)` for alle overgange. Ark
 
 ## Billeder
 
-Miniaturebillederne er skabernes egne. Appen gemmer en lille kopi (480 px bred) ved hver ugentlig kørsel, så billederne ikke forsvinder, når Instagrams links udløber.
+Billeder og videoer er skabernes egne. Appen gemmer en lille kopi (billeder 720 til 1080 px, video 540 px) ved hver ugentlig kørsel, så de spiller på siden og ikke forsvinder, når Instagrams links udløber. Kopierne ligger kun på siden den uge, opslaget er med. Et gemt opslag beholder teksten, og arket siger roligt, at billederne er væk.

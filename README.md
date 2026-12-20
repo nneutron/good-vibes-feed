@@ -1,6 +1,6 @@
 # Good Vibes Feed
 
-En rolig ugentlig udgave af de bedste reels fra Instagram-konti, du selv vælger, delt op i Satire, Dansk mode og Spisesteder. Hver mandag henter en lille robot (GitHub Actions) ugens reels, sorterer det larmende fra og lægger resten i appen. Feedet har en slutning, så du bliver færdig. Du får også et Excel-ark med alle videoerne, sorteret efter flest visninger. Alt kører gratis.
+En rolig ugentlig udgave af de bedste videoer og opslag fra Instagram-konti, du selv vælger, delt op i Satire, Dansk mode, Opskrifter og Spisesteder. Hver mandag henter en lille robot (GitHub Actions) ugens opslag, sorterer det larmende fra og lægger resten i appen, hvor videoerne spiller direkte på siden. Feedet har en slutning, så du bliver færdig. Du får også et Excel-ark med alle opslagene, sorteret efter flest visninger. Alt kører gratis.
 
 Det tekniske er sat op. Du skal kun gøre de fem ting herunder, én gang.
 
@@ -38,11 +38,13 @@ Derefter opdaterer feedet sig selv hver mandag morgen.
 
 ## Godt at vide
 
-Kontoerne står i `pipeline/accounts.txt` under hver kategori. Excel-arket ligger nederst i appen under **Hent ugens liste som Excel-ark**. Det viser alle hentede reels med visninger, likes, kommentarer og delinger, og om videoen kom med i feedet eller hvorfor ikke. Delinger står der kun, når Apify har tallet.
+Kontoerne står i `pipeline/accounts.txt` under hver kategori. Excel-arket ligger nederst i appen under **Hent ugens liste som Excel-ark**. Det viser alle hentede opslag med type, tekst, visninger, likes, kommentarer og delinger, og om opslaget kom med i feedet eller hvorfor ikke. Delinger står der kun, når Apify har tallet.
 
 Hvis Apify en uge ikke kan hente noget, bliver sidste uges feed liggende, og du får en mail fra GitHub om, at kørslen fejlede.
 
-Gemte videoer ligger kun i din egen browser.
+Gemte opslag ligger kun i din egen browser. Videoer og billeder ligger på siden den uge, opslaget er med; teksten bliver i dine gemte.
+
+Videoer og billeder bliver lagt på en separat gren i repoet, der hedder `media`. Den bliver skiftet ud hver uge, så repoet ikke vokser.
 
 Hvis Gemini-modellen skifter navn, kan du sætte en variabel under **Settings > Secrets and variables > Actions > Variables** med navnet `GEMINI_MODEL`. Standard er `gemini-3.1-flash-lite`.
 
