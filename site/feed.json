@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-20T19:45:07Z",
+  "generated_at": "2026-12-20T19:53:04Z",
   "mock": false,
   "sheet": "videoer.csv",
   "sections": [
@@ -22,6 +22,20 @@
           "duration": 70
         },
         {
+          "id": "ig_DhH9KK_ontS",
+          "section": "satire",
+          "platform": "instagram",
+          "kind": "video",
+          "video_id": "",
+          "text": "Kort eller billet, tak!",
+          "creator": "drp3",
+          "cover": "media/ig_DhH9KK_ontS-cover.jpg",
+          "images": [],
+          "video": "media/ig_DhH9KK_ontS.mp4",
+          "published_at": "2026-12-19T09:01:27.000Z",
+          "duration": 95
+        },
+        {
           "id": "ig_DhIA1xllVzu",
           "section": "satire",
           "platform": "instagram",
@@ -42,6 +56,20 @@
           "video": "",
           "published_at": "2026-12-19T09:31:58.000Z",
           "duration": 0
+        },
+        {
+          "id": "ig_DhDcaq0ouCe",
+          "section": "satire",
+          "platform": "instagram",
+          "kind": "video",
+          "video_id": "",
+          "text": "Vi anbefaler, at du kommer til skade i god tid 😷☎️",
+          "creator": "drp3",
+          "cover": "media/ig_DhDcaq0ouCe-cover.jpg",
+          "images": [],
+          "video": "media/ig_DhDcaq0ouCe.mp4",
+          "published_at": "2026-12-17T14:58:04.000Z",
+          "duration": 75
         },
         {
           "id": "ig_DhBPhpvEWNn",
@@ -75,27 +103,28 @@
       "label": "Dansk mode",
       "items": [
         {
-          "id": "ig_DhGRQr-iK86",
+          "id": "ig_DhKua0-DSEC",
           "section": "mode",
           "platform": "instagram",
           "kind": "carousel",
           "video_id": "",
-          "text": "Status på mit og børnenes (kommende) hjem 🏡 🤪🤩",
-          "creator": "maysilja",
-          "cover": "media/ig_DhGRQr-iK86-cover.jpg",
+          "text": "Lidt flere gode minder fra december ❤️🎄 Jeg føler mig lidt bagud med at poste, men nogle øjeblikke fortjener altså stadig en plads herinde, selvom de kommer lidt forsinket. 🥹✨",
+          "creator": "rosa_hatting",
+          "cover": "media/ig_DhKua0-DSEC-cover.jpg",
           "images": [
-            "media/ig_DhGRQr-iK86-0.jpg",
-            "media/ig_DhGRQr-iK86-1.jpg",
-            "media/ig_DhGRQr-iK86-2.jpg",
-            "media/ig_DhGRQr-iK86-3.jpg",
-            "media/ig_DhGRQr-iK86-4.jpg",
-            "media/ig_DhGRQr-iK86-5.jpg",
-            "media/ig_DhGRQr-iK86-6.jpg",
-            "media/ig_DhGRQr-iK86-7.jpg",
-            "media/ig_DhGRQr-iK86-8.jpg"
+            "media/ig_DhKua0-DSEC-0.jpg",
+            "media/ig_DhKua0-DSEC-1.jpg",
+            "media/ig_DhKua0-DSEC-2.jpg",
+            "media/ig_DhKua0-DSEC-3.jpg",
+            "media/ig_DhKua0-DSEC-4.jpg",
+            "media/ig_DhKua0-DSEC-5.jpg",
+            "media/ig_DhKua0-DSEC-6.jpg",
+            "media/ig_DhKua0-DSEC-7.jpg",
+            "media/ig_DhKua0-DSEC-8.jpg",
+            "media/ig_DhKua0-DSEC-9.jpg"
           ],
           "video": "",
-          "published_at": "2026-12-18T17:16:58.000Z",
+          "published_at": "2026-12-20T10:48:43.000Z",
           "duration": 0
         },
         {
@@ -148,26 +177,6 @@
           "duration": 13
         },
         {
-          "id": "ig_Dg-ZgZDCDbU",
-          "section": "mode",
-          "platform": "instagram",
-          "kind": "carousel",
-          "video_id": "",
-          "text": "Winter color palette 🧣 by @cotemp_cotemp",
-          "creator": "lunaklestrup",
-          "cover": "media/ig_Dg-ZgZDCDbU-cover.jpg",
-          "images": [
-            "media/ig_Dg-ZgZDCDbU-0.jpg",
-            "media/ig_Dg-ZgZDCDbU-1.jpg",
-            "media/ig_Dg-ZgZDCDbU-2.jpg",
-            "media/ig_Dg-ZgZDCDbU-3.jpg",
-            "media/ig_Dg-ZgZDCDbU-4.jpg"
-          ],
-          "video": "",
-          "published_at": "2026-12-15T15:55:06.000Z",
-          "duration": 0
-        },
-        {
           "id": "ig_Dg7W5TLtpLo",
           "section": "mode",
           "platform": "instagram",
@@ -180,6 +189,31 @@
           "video": "media/ig_Dg7W5TLtpLo.mp4",
           "published_at": "2026-12-14T11:38:14.000Z",
           "duration": 14
+        },
+        {
+          "id": "ig_DhIIx_DiNTu",
+          "section": "mode",
+          "platform": "instagram",
+          "kind": "carousel",
+          "video_id": "",
+          "text": "Postkort fra ørkenen 🏜️🔮🐘\nEt godt råd er virkelig værdifuldt. Gode guider er undervurderet. Der er ikke skorpioner alle steder - og mange ting, selv de store sving på vejene er markeret så du er forberedt. 🥹",
+          "creator": "amalienorstef",
+          "cover": "media/ig_DhIIx_DiNTu-cover.jpg",
+          "images": [
+            "media/ig_DhIIx_DiNTu-0.jpg",
+            "media/ig_DhIIx_DiNTu-1.jpg",
+            "media/ig_DhIIx_DiNTu-2.jpg",
+            "media/ig_DhIIx_DiNTu-3.jpg",
+            "media/ig_DhIIx_DiNTu-4.jpg",
+            "media/ig_DhIIx_DiNTu-5.jpg",
+            "media/ig_DhIIx_DiNTu-6.jpg",
+            "media/ig_DhIIx_DiNTu-7.jpg",
+            "media/ig_DhIIx_DiNTu-8.jpg",
+            "media/ig_DhIIx_DiNTu-9.jpg"
+          ],
+          "video": "",
+          "published_at": "2026-12-19T10:41:21.000Z",
+          "duration": 0
         }
       ]
     },
@@ -216,20 +250,6 @@
           "duration": 26
         },
         {
-          "id": "ig_DhIwCJsRuv1",
-          "section": "opskrifter",
-          "platform": "instagram",
-          "kind": "video",
-          "video_id": "",
-          "text": "Flanksteak med kartoffelpuré, svampe og rødvinssauce 🥂✨\nHar du fundet hovedretten til nytårsaften? 🤗\n\nDen her smager altså som noget, jeg ville bestille på en restaurant☺️ Saftig, pandestegt flanksteak, silkeblød kartoffelpuré med den skønneste nøddeagtige smag fra brunet smør og svampe🍄‍🟫. Og så selvfølgelig rødvinssauce og lidt lynsyltede bøgehatte på toppen 😍\n\nDu kan lave både puréen og saucen i god tid, så du ikke skal stå i køkkenet hele nytårsaften. Jeg bruger wagyu-flanksteak i videoen, men du kan sagtens bruge en almindelig flanksteak ❤️\n\nFind opskriften via linket på min profil, eller søg på “flanksteak” i appen og på hjemmesiden 🫶🏼",
-          "creator": "gourministeriet",
-          "cover": "media/ig_DhIwCJsRuv1-cover.jpg",
-          "images": [],
-          "video": "media/ig_DhIwCJsRuv1.mp4",
-          "published_at": "2026-12-19T16:25:35.000Z",
-          "duration": 27
-        },
-        {
           "id": "ig_DhLoZr4RJ8p",
           "section": "opskrifter",
           "platform": "instagram",
@@ -242,34 +262,6 @@
           "video": "media/ig_DhLoZr4RJ8p.mp4",
           "published_at": "2026-12-20T19:17:09.000Z",
           "duration": 14
-        },
-        {
-          "id": "ig_DhLj1sGBaI8",
-          "section": "opskrifter",
-          "platform": "instagram",
-          "kind": "video",
-          "video_id": "",
-          "text": "Hvorfor nøjes med at drikke boblerne nytårsaften, når man også kan spise dem? 🥂🪩\nVi er nået til den sidste servering i årets nytårsmenu, og efter en god middag elsker jeg at slutte af med noget friskt og let.\nDerfor har jeg lavet en champagnegranita med blød vaniljefløde, syrlig blodappelsin og sprøde marengsflager med et lille drys guld. Det er jo nytårsaften! 🤭✨\nOg selvfølgelig kan næsten hele desserten laves dagen før.\n\nChampagnegranita med vaniljefløde, blodappelsin og sprød marengs\n6 personer · 35 minutters aktiv tid · Mindst 6 timer på frost\nChampagnegranita\n375 ml tørre bobler evt rosé (det behøver ikke være en dyr champagne)\n1¼ dl vand\n50 g sukker\n1 spsk friskpresset citronsaft\nMarengsflager\n2 æggehvider\n80 g sukker\nSpiseligt guldstøv\nVaniljefløde og topping\n3 dl piskefløde\n1 vaniljestang\n2 tsk sukker\n2 blodappelsiner, røde appelsiner eller grapefrugter\nSådan gør du\n1. Varm vand og sukker op, til sukkeret er opløst. Afkøl lagen helt, og rør den sammen med bobler og citronsaft. Hæld blandingen i et bredt, lavt fad, gerne af metal, og sæt på frost.\n2. Efter 1-2 timer skrabes de frosne kanter ind mod midten med en gaffel. Gentag hver 45.-60. minut, til du har løse iskrystaller. Dæk til, og opbevar på frost.\n3. Pisk æggehviderne skummende, og tilsæt sukkeret lidt ad gangen. Pisk marengsen blank og fast. Stryg den tyndt ud på bagepapir, og bag ved 100 grader alm. ovn i ca. 75 minutter, til den er tør. Afkøl, drys med guldstøv, og bræk i flager.\n4. Gnid vaniljekornene sammen med sukkeret, og pisk med fløden til et blødt skum. Skær appelsinerne i fileter.\n5. Fordel vaniljefløden i afkølede glas, top med granita, og pynt med blodappelsin og marengsflager.\nDagen før kan du lave granitaen, bage marengsen og skære appelsinerne i fileter.\nAlkoholfri? Brug mousserende vin med 0,0 % alkohol, og reducér evt. sukkermængden til 35 g.\nHele opskriften finder du også på matildesmad.dk 🤍\nOg husk, at jeg lige efter jul deler den komplette nytårsguide med indkøbsliste, forberedelser og tidsplan, så I kan gå årets sidste aften i møde med ro i maven! 🫶🏻",
-          "creator": "matildesmad",
-          "cover": "media/ig_DhLj1sGBaI8-cover.jpg",
-          "images": [],
-          "video": "media/ig_DhLj1sGBaI8.mp4",
-          "published_at": "2026-12-20T18:35:06.000Z",
-          "duration": 31
-        },
-        {
-          "id": "ig_DhKzdB6RZp8",
-          "section": "opskrifter",
-          "platform": "instagram",
-          "kind": "video",
-          "video_id": "",
-          "text": "Citrontærte med bastognekiks og mascarponecreme 🍋✨\nEr bud på desserten til nytårsaften🥂\n\nJeg elsker en frisk, sød-syrlig dessert efter nytårsmiddagen🍋, og den her citrontærte er lige sådan én💛\nDen har en sprød, let krydret Bastognebund, blød, bagt citroncreme og luftig mascarponecreme på toppen. Lidt som en key lime pie, bare med citron 💛\n\nBag den gerne dagen før, så citroncremen får lov at sætte sig på køl natten over. Så skal du bare toppe med mascarponecremen inden servering 🤗\n\nFind opskriften via linket på min profil, eller søg på “citrontærte” i appen og på hjemmesiden 🫶🏼",
-          "creator": "gourministeriet",
-          "cover": "media/ig_DhKzdB6RZp8-cover.jpg",
-          "images": [],
-          "video": "media/ig_DhKzdB6RZp8.mp4",
-          "published_at": "2026-12-20T11:34:43.000Z",
-          "duration": 23
         },
         {
           "id": "ig_DhLPuOQx4jY",
@@ -314,18 +306,32 @@
           "duration": 13
         },
         {
-          "id": "ig_DhHoNuOiKPy",
+          "id": "ig_DhKukwiNKXh",
           "section": "opskrifter",
           "platform": "instagram",
           "kind": "video",
           "video_id": "",
-          "text": "💚 BEDSTE WALDORFSALAT! For mig er dette den bedste waldorfsalat, man kan få!\n\nJeg laver den uden cremefraiche og med revet æble i stedet for æble i tern - det gør efter min mening salaten mere delikat.\n\nSådan er jeg vokset op med den salat. Som barn var det en af mine favoritsalater. Det er den fortsat. Måske kan den også blive din?\n\nJeg har hørt fra flere, der normalt ikke bryder sig om waldorf, men som kan lide netop denne variation…\n\n💫 Salaten passer godt til fx:\n\nJulemiddagen 🎄\nVildt og retter med kraftige saucer.\nDen vil også være dejlig til en ovnstegt kylling.\n\n🌱 Jeg topper den med vindruer, valnødder og de fineste spiraler af bladselleri.\nDu får råd og tips til det hele under opskriften.\n\nLyder det som en salat for dig?\n\n👉🏼 Sådan får du opskriften:\nLike gerne opslaget ♥️ og skriv ‘link’ eller ‘ja tak’ i kommentarfeltet.\nSå sender jeg salatopskriften til din indbakke (her på Instagram) 💌\n\nTil indkøbslisten 🛒:\n\n💚 Bladselleri\n💚 Vindruer\n💚 Æbler\n💚 Valnødder\n💚 Mayonnaise\n💚 Citronsaft\n💚 Piskefløde\n💚 Salt\n\n👉🏼 Følg @salatboden og få inspiration til nye salatopskrifter 🥬\n\nGod fornøjelse og rigtig glædelig jul!\nKh Dominique 🥰",
-          "creator": "salatboden",
-          "cover": "media/ig_DhHoNuOiKPy-cover.jpg",
+          "text": "🫜Bagte rødbeder med stracciatella!\n\nSøde, bagte rødbeder, cremet stracciatella, ristede pinjekerner og masser af friske krydderurter. Det her er seriøst blevet en af mine yndlingsretter for tiden. Lidt en hybrid mellem mine confiterede tomater på feta bund og en ret jeg fik serveret hos Strakers! 💪\n\nCa. 4 personer som deler et fad\n\n👨‍🍳 Fremgangsmåde:\n\n1. Skyl rødbederne, giv dem en god omgang olivenolie og salt, og pak dem ind i staniol. Bag dem i ovnen ved 200 grader i ca. en time, eller indtil de er helt møre.\n\n2. Lad rødbederne køle lidt af, og pil skrællen af med fingrene. Skær dem derefter i mundrette stykker.\n\n3. Rist pinjekernerne på en tør pande, indtil de er gyldne. Vend rødbederne med olivenolie, rødvinseddike, de ristede pinjekerner, salt og friskkværnet peber. Lad dem trække lidt, så de suger godt med smag.\n\n4. Fordel en god stracciatella i bunden af en tallerken, og kom rødbederne ovenpå.\n\n5. Top med masser af friske krydderurter og en god olivenolie. Smid fadet i midten af bordet, og servér med noget godt brød!\n\n🛒 Det skal du bruge\n\n500 g rødbeder\n\n250 g stracciatella\n\n30 g pinjekerner\n\n3 spsk olivenolie\n\n1-2 spsk rødvinseddike\n\nFriske krydderurter efter eget valg (Jeg kørte Kørvel, mynte og dild)\n\nSalt og friskkværnet peber\n\nGodt brød til servering\n\nGod fornøjelse! 🫶",
+          "creator": "albertkorvell",
+          "cover": "media/ig_DhKukwiNKXh-cover.jpg",
           "images": [],
-          "video": "media/ig_DhHoNuOiKPy.mp4",
-          "published_at": "2026-12-19T05:58:43.000Z",
-          "duration": 26
+          "video": "media/ig_DhKukwiNKXh.mp4",
+          "published_at": "2026-12-20T10:50:46.000Z",
+          "duration": 47
+        },
+        {
+          "id": "ig_DhHwslLxFMm",
+          "section": "opskrifter",
+          "platform": "instagram",
+          "kind": "video",
+          "video_id": "",
+          "text": "Sprøde appelsinsnitter med mørk chokolade 🍊🤎 De her skal altså på småkagefadet til jul 🎄\n\nFriskrevet appelsinskal, små stykker mørk chokolade og den skønneste karamelsmag fra brun farin og sirup🤎 Og duften, når de kommer ud af ovnen … den er altså svær at slå 🥰\n\nDet er så nemt julebag. Du bager dejen i stænger og skærer dem i snitter, mens de stadig er varme. Så bliver de dejligt sprøde, når de køler af. Hvis de altså når så langt 🤭\n\nFind opskriften via linket på min profil, eller søg på “appelsinsnitter” i appen og på hjemmesiden📲",
+          "creator": "gourministeriet",
+          "cover": "media/ig_DhHwslLxFMm-cover.jpg",
+          "images": [],
+          "video": "media/ig_DhHwslLxFMm.mp4",
+          "published_at": "2026-12-19T07:13:09.000Z",
+          "duration": 27
         },
         {
           "id": "ig_DhAyYRfNoSF",
@@ -342,18 +348,60 @@
           "duration": 22
         },
         {
-          "id": "ig_Dg-TdIiIbQP",
+          "id": "ig_Dg-NO30tXtj",
           "section": "opskrifter",
           "platform": "instagram",
           "kind": "video",
           "video_id": "",
-          "text": "Yılın en sevdiğim zamanlarından biri, evi yılbaşı ruhuna büründürüp kendimize küçük anlar yaratmak🎄✨\n\nBu yılbaşında en güzel plan, Milka eşliğinde evde film keyfi.💜 @milka_tr #işbirliği #milka #milkailemutluyıllar #kalpleriyumuşatançikolata #reklam\n\nSizin yılbaşı film gecenizin olmazsa olmazı ne olurdu?\n\nMalzemeler\nMuffin hamuru için:\n\n\t•\t2 adet yumurta\n\t•\t55 g toz şeker\n\t•\t1 paket vanilin\n\t•\t1 tutam tuz\n\t•\t60 ml süt\n\t•\t70 g eritilmiş tereyağı\n\t•\t160 g un\n\t•\t2 çay kaşığı kabartma tozu\n\t•\t65 g Milka sütlü çikolata (küçük parçalar halinde doğranmış)\n\nİç dolgusu ve süslemesi için:\n\n\t•\tMilka Kakaolu Fındık Ezmesi\n\t•\t6 kare Milka Çikolata\n\nHazırlanışı\n\n\t1.\tYumurta, şeker, vanilin ve tuzu derin bir kapta mikserle 3-5 dakika, karışım açık renkli ve kremsi bir kıvam alana kadar çırpın.\n\t2.\tSütü ve eritilmiş, ılıtılmış tereyağını ekleyerek kısa süre karıştırın.\n\t3.\tUn ve kabartma tozunu eleyerek karışıma ilave edin. Spatulayla, fazla karıştırmadan homojen bir hamur elde edin.\n\t4.\tKüçük parçalar halinde doğranmış Milka sütlü çikolatayı hamura ekleyip karıştırın.\n\t5.\tHamuru büyük muffin kalıplarına paylaştırın.\n\t6.\tÖnceden ısıtılmış 170°C alt-üst ayar fırında yaklaşık 25-30 dakika pişirin. Pişen muffinleri tamamen soğumaya bırakın.\n\t7.\tSoğuyan muffinlerin orta kısımlarını küçük bir bıçak yardımıyla açın. Sıkma torbasına aldığınız Milka Kakaolu Fındık Ezmesi’ni muffinlerin içine doldurun.\n\t8.\tMuffinlerin üst yüzeyine de bir miktar Milka Kakaolu Fındık Ezmesi’ni bırakın.\n\t9.\tHer bir muffin üzerine Milka Çikolata yerleştirin.\n\nAfiyet olsun.",
-          "creator": "busrasezeryilmaz",
-          "cover": "media/ig_Dg-TdIiIbQP-cover.jpg",
+          "text": "Red Velvet Loaf Cake with Cream Cheese Frosting ❤️\n\nComment ‘recipe’ and I’ll send the recipe to your DM!\n\nOr find the recipe on my website juliemarieeats.com (link in bio) or Google ‘Julie Marie Eats Red Velvet Loaf Cake’\n\n#loafcake #poundcake #poundcakes #redvelvetcake\n\nhttps://juliemarieeats.com/red-velvet-loaf-cake/",
+          "creator": "juliemarieeats",
+          "cover": "media/ig_Dg-NO30tXtj-cover.jpg",
           "images": [],
-          "video": "media/ig_Dg-TdIiIbQP.mp4",
-          "published_at": "2026-12-15T15:05:20.000Z",
-          "duration": 59
+          "video": "media/ig_Dg-NO30tXtj.mp4",
+          "published_at": "2026-12-15T14:08:54.000Z",
+          "duration": 24
+        },
+        {
+          "id": "ig_DhGBYEWNXGM",
+          "section": "opskrifter",
+          "platform": "instagram",
+          "kind": "video",
+          "video_id": "",
+          "text": "Hvordan ville DU beskrive den følelse?✨🍄‍🟫😍\n\nI går var jeg på skovtur med @mallemedkurven og vi fandt mange fine ting✨ Både tragtkantareller og østershatte en uge inden juleaften🧺🎄♥️",
+          "creator": "sankesnilde",
+          "cover": "media/ig_DhGBYEWNXGM-cover.jpg",
+          "images": [],
+          "video": "media/ig_DhGBYEWNXGM.mp4",
+          "published_at": "2026-12-18T15:00:05.000Z",
+          "duration": 23
+        },
+        {
+          "id": "ig_Dg9v7c7NZIV",
+          "section": "opskrifter",
+          "platform": "instagram",
+          "kind": "video",
+          "video_id": "",
+          "text": "GRANSNURRER🌲✨❄️\n\nForestil dig en blanding af klassiske luciaboller og snaskede kanelsnegle med smag af vinterskov og den smukkeste grønne frosting, helt uden farvestoffer💚\n\nADVARSEL: De er stærkt vanedannende! Når først du har smagt dem, får du lyst til at fylde dit lager med gran!🤤\n\nOpskrift til 10-12 stk.\n\nDEJ:\n• 600 g hvedemel\n• 300 g sødmælk\n• ½ pakke tørgær\n• 0,5 g safran\n• 75 g sukker\n• 1 æg + 1 æggeblomme\n• 80 g blødt smør\n• 7 g salt\n\nGRANREMONCE:\n• 150 g blødt smør\n• 175 g brun farin\n• 1 spsk kanel\n• 1 spsk granpulver (se tidligere opslag)\n• ¼ tsk salt\n\nGRANFROSTING:\n• 100 g mascarpone\n• 40 g blødt smør\n• 35 g flormelis\n• 35 g gransukkerpulver (se opslag om granglasur)\n• 1 knivspids salt\n\nINDEN BAGNING:\n• 1 dl piskefløde\n\nFREMGANGSMÅDE:\n1. Lun mælken i en gryde. Mal safranen i en morter, og tilsæt den til mælken. Brug evt. lidt kogende vand til at få al safranen med. Afkøl til fingertemperatur, og opløs gæren heri.\n2. Kom mælkeblandingen og de øvrige ingredienser, undtagen smørret, i en røremaskine. Ælt i 1-2 min. Tilsæt smørret i små tern lidt ad gangen, og ælt videre i 8-12 min., til dejen er smidig. Tilsæt evt. lidt ekstra mel, hvis dejen er for våd.\n3. Lad dejen hæve tildækket i 60-90 min.\n4. Rør remoncen sammen.\n5. Rul dejen ud til ca. 40 × 50 cm, smør remoncen ud, og rul sammen til en lang pølse.\n6. Del rullen i 10-12 snegle med køkkensnor, så de bevarer deres runde form. Placér dem i et smurt fad, og efterhæv i 45-60 min.\n7. Hæld den lune fløde over og mellem snurrerne, så de bliver ekstra saftige og snaskede. Bag ved 175 °C alm. ovn i 25-30 min.\n8. Pisk smør, flormelis, gransukkerpulver og salt sammen. Vend mascarponen i, og fordel frostingen over de let afkølede snurrer.\n\n⚠️ Brug korrekt identificeret, usprøjtet gran og aldrig den giftige taks.\n\nGem opskriften, del den med din julebagemakker, og giv gerne et 💚, hvis du vil se mere vildt bagværk.\n\nFind mere inspiration med gran i mit biolink🌲✨",
+          "creator": "sankesnilde",
+          "cover": "media/ig_Dg9v7c7NZIV-cover.jpg",
+          "images": [],
+          "video": "media/ig_Dg9v7c7NZIV.mp4",
+          "published_at": "2026-12-15T09:53:00.000Z",
+          "duration": 32
+        },
+        {
+          "id": "ig_Dg7_XaPtXrR",
+          "section": "opskrifter",
+          "platform": "instagram",
+          "kind": "video",
+          "video_id": "",
+          "text": "Den smukkeste farve, helt uden farvestoffer, og med smag af vinteren selv🌲❄️💚\n\nDet er virkelig genialt at have lidt granpulver eller gransukker på lager, så du altid kan trylle en helt særlig glasur frem til julens bagværk🌲✨♥️\n\nGranens unikke, citrusagtige smag passer fantastisk til alt ligefra kanelsnurrer og peberkager til brunkager og cupcakes.\n\nFaktisk kan du tilsætte det fine gransukker alle de steder, hvor du normalt ville bruge glasur eller frosting❄️✨\n\nBlend lige dele friske grannåle og sukker. Jeg foretrækker kæmpegran eller ædelgran, da de er særligt aromatiske. Lad gransukkeret tørre ved stuetemperatur, til det er helt tørt, og mal det eventuelt til pulver. Bland med lidt flormelis og vand til en fin, lind glasur.\n\nGem til næste gang du skal julebage✨\n\nOBS: Husk at bruge korrekt identificeret, usprøjtet gran, og aldrig den giftige taks💀\n\nFå mere inspiration med gran i biolinket🌲💚",
+          "creator": "sankesnilde",
+          "cover": "media/ig_Dg7_XaPtXrR-cover.jpg",
+          "images": [],
+          "video": "media/ig_Dg7_XaPtXrR.mp4",
+          "published_at": "2026-12-14T17:29:15.000Z",
+          "duration": 26
         },
         {
           "id": "ig_DhGC3TriL5y",
@@ -376,34 +424,6 @@
           "video": "",
           "published_at": "2026-12-18T15:11:10.000Z",
           "duration": 0
-        },
-        {
-          "id": "ig_Dg-NO30tXtj",
-          "section": "opskrifter",
-          "platform": "instagram",
-          "kind": "video",
-          "video_id": "",
-          "text": "Red Velvet Loaf Cake with Cream Cheese Frosting ❤️\n\nComment ‘recipe’ and I’ll send the recipe to your DM!\n\nOr find the recipe on my website juliemarieeats.com (link in bio) or Google ‘Julie Marie Eats Red Velvet Loaf Cake’\n\n#loafcake #poundcake #poundcakes #redvelvetcake\n\nhttps://juliemarieeats.com/red-velvet-loaf-cake/",
-          "creator": "juliemarieeats",
-          "cover": "media/ig_Dg-NO30tXtj-cover.jpg",
-          "images": [],
-          "video": "media/ig_Dg-NO30tXtj.mp4",
-          "published_at": "2026-12-15T14:08:54.000Z",
-          "duration": 24
-        },
-        {
-          "id": "ig_DhHyciBgjn1",
-          "section": "opskrifter",
-          "platform": "instagram",
-          "kind": "video",
-          "video_id": "",
-          "text": "En nytårshovedret med masser af wow-effekt, uden at du skal tilbringe hele aftenen i køkkenet! 🥂✨\nLangtidsstegt kalveculotte med silkeblød jordskokkepuré, sprøde jordskokchips, honningbagte gulerødder og en intens rødvinssauce. Både puré, chips og sauce kan forberedes dagen før, så du også selv kan nyde aftenen med dine gæster💫\n\nIngredienser til 6 personer\nKalveculotte\n* 1–1,1 kg kalveculotte\n* 1 spsk neutral olie\n* 25 g smør\n* 3 kviste timian\n* 2 fed hvidløg\n* Salt og peber\nJordskokkepuré\n* 650 g skrællede jordskokker\n* 200 g skrællede kartofler\n* 1 dl piskefløde\n* 40 g smør\n* 1–2 tsk citronsaft\n* Salt\nJordskokchips\n* 200 g jordskokker\n* Neutral olie til fritering\n* Salt\nHonningbagte gulerødder\n* 500 g små gulerødder\n* 30 g smør\n* 3 kviste timian\n* 1–2 tsk honning\n* Flagesalt\nRødvinssauce\n* 2 skalotteløg\n* 1 tsk neutral olie\n* 3 dl tør rødvin\n* 5 dl okse- eller kalvefond\n* 3 kviste timian\n* 1–2 tsk sherryeddike\n* 35 g koldt smør\n* Salt og peber\nSådan gør du:\n* Sautér skalotteløg i olie. Tilsæt rødvin og timian, og kog ind til 1 dl. Tilsæt fond, kog ind til 2½–3 dl, og si saucen. Pisk koldt smør i inden servering, og smag til med eddike, salt og peber.\n* Kog jordskokker og kartofler møre. Hæld vandet fra, og blend med fløde og smør. Smag til med citron og salt.\n* Skær jordskokkerne i tynde skiver, dup dem tørre, og fritér ved 165–170 °C, til de er gyldne. Drys med salt.\n* Halvér gulerødderne på langs, og vend dem med smeltet smør, honning, timian og salt. Bag ved 200 °C i 20–25 min.\n* Rids fedtet på culotten, krydr, og brun den på alle sider. Tilsæt smør, timian og hvidløg. Steg ved 110 °C i 1½–2½ time til en kernetemperatur på 56–58 °C for rosa kød. Lad hvile i 10–15 min., og skær på tværs af fibrene.\n* Anret på lune tallerkener med puré, kalveculotte, gulerødder, rødvinssauce og sprøde chips.\n\nDu finder den udførlige opskrift og tips til forberedelserne på matildesmad.dk, hvor jeg også samler hele årets nytårsmenu. 🥂\nGem opskriften til årets sidste middag!",
-          "creator": "matildesmad",
-          "cover": "media/ig_DhHyciBgjn1-cover.jpg",
-          "images": [],
-          "video": "media/ig_DhHyciBgjn1.mp4",
-          "published_at": "2026-12-19T07:27:20.000Z",
-          "duration": 25
         }
       ]
     },
@@ -411,20 +431,6 @@
       "id": "spisesteder",
       "label": "Spisesteder",
       "items": [
-        {
-          "id": "ig_DhKukwiNKXh",
-          "section": "spisesteder",
-          "platform": "instagram",
-          "kind": "video",
-          "video_id": "",
-          "text": "🫜Bagte rødbeder med stracciatella!\n\nSøde, bagte rødbeder, cremet stracciatella, ristede pinjekerner og masser af friske krydderurter. Det her er seriøst blevet en af mine yndlingsretter for tiden. Lidt en hybrid mellem mine confiterede tomater på feta bund og en ret jeg fik serveret hos Strakers! 💪\n\nCa. 4 personer som deler et fad\n\n👨‍🍳 Fremgangsmåde:\n\n1. Skyl rødbederne, giv dem en god omgang olivenolie og salt, og pak dem ind i staniol. Bag dem i ovnen ved 200 grader i ca. en time, eller indtil de er helt møre.\n\n2. Lad rødbederne køle lidt af, og pil skrællen af med fingrene. Skær dem derefter i mundrette stykker.\n\n3. Rist pinjekernerne på en tør pande, indtil de er gyldne. Vend rødbederne med olivenolie, rødvinseddike, de ristede pinjekerner, salt og friskkværnet peber. Lad dem trække lidt, så de suger godt med smag.\n\n4. Fordel en god stracciatella i bunden af en tallerken, og kom rødbederne ovenpå.\n\n5. Top med masser af friske krydderurter og en god olivenolie. Smid fadet i midten af bordet, og servér med noget godt brød!\n\n🛒 Det skal du bruge\n\n500 g rødbeder\n\n250 g stracciatella\n\n30 g pinjekerner\n\n3 spsk olivenolie\n\n1-2 spsk rødvinseddike\n\nFriske krydderurter efter eget valg (Jeg kørte Kørvel, mynte og dild)\n\nSalt og friskkværnet peber\n\nGodt brød til servering\n\nGod fornøjelse! 🫶",
-          "creator": "albertkorvell",
-          "cover": "media/ig_DhKukwiNKXh-cover.jpg",
-          "images": [],
-          "video": "media/ig_DhKukwiNKXh.mp4",
-          "published_at": "2026-12-20T10:50:46.000Z",
-          "duration": 47
-        },
         {
           "id": "ig_DhKjsxjolTx",
           "section": "spisesteder",
@@ -471,16 +477,17 @@
     }
   ],
   "stats": {
-    "cut_max_per_creator": 4,
-    "cut_max_per_section": 13,
+    "cut_max_per_creator": 2,
+    "cut_max_per_section": 12,
+    "cut_media_failed": 1,
     "fetched": 77,
     "fetched_instagram": 77,
-    "merged_repeats": 3,
-    "passed_vibe_check": 48,
-    "rejected_ad": 7,
-    "rejected_low_score": 2,
-    "rejected_other": 4,
-    "rejected_wrong_section": 16,
+    "merged_repeats": 8,
+    "moved_section": 6,
+    "passed_vibe_check": 51,
+    "rejected_ad": 12,
+    "rejected_tragedy": 1,
+    "rejected_wrong_section": 13,
     "shown": 28
   }
 }
