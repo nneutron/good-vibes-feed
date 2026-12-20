@@ -255,7 +255,14 @@ def fetch_instagram(token: str) -> list[dict]:
     body = {"hashtags": INSTAGRAM_HASHTAGS, "resultsType": "reels", "resultsLimit": INSTAGRAM_PER_TAG}
     try:
         r = requests.post(url, params={"token": token}, json=body, timeout=300)
-        r.raise_for_status()
+        if r.status_code >= 400:
+            try:
+                err = r.json().get("error", {})
+                detail = f"{err.get('type', '')}: {err.get('message', '')}"
+            except ValueError:
+                detail = r.text[:300]
+            log(f"  Instagram: Apify svarede {r.status_code} ({detail}), springer over")
+            return []
         rows = r.json()
     except (requests.RequestException, ValueError) as e:
         log(f"  Instagram: fejl ({e.__class__.__name__}), springer over")
