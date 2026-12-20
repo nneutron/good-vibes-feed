@@ -12,6 +12,7 @@ ranks fairly and writes site/feed.json.
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import os
 import re
@@ -25,6 +26,7 @@ import requests
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_OUT = ROOT / "site" / "feed.json"
+SHEET_NAME = "videoer.csv"  # written next to feed.json, opens in Excel
 
 
 def env_list(name: str, default: str) -> list[str]:
@@ -40,6 +42,10 @@ MAX_SOURCE_SHARE = float(os.environ.get("MAX_SOURCE_SHARE", "0.4"))
 MAX_ITEMS = int(os.environ.get("MAX_ITEMS", "30"))
 BATCH_SIZE = 20
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.1-flash-lite")
+# Instagram via Apify (optional, runs only when APIFY_TOKEN is set)
+INSTAGRAM_HASHTAGS = env_list("INSTAGRAM_HASHTAGS", "funnyanimals,wholesome,dogsofinstagram,catsofinstagram,satisfying,relatable")
+INSTAGRAM_PER_TAG = int(os.environ.get("INSTAGRAM_PER_TAG", "30"))
+APIFY_ACTOR = os.environ.get("APIFY_ACTOR", "apify~instagram-hashtag-scraper")
 
 SECTIONS = {
     "videos": "Virale videoer",
@@ -226,10 +232,64 @@ def fetch_youtube(api_key: str) -> list[dict]:
                     "thumbnail": thumb,
                     "views": int(st.get("viewCount", 0) or 0),
                     "likes": int(st.get("likeCount", 0) or 0),
+                    "comments": int(st.get("commentCount", 0) or 0),
+                    "shares": None,  # YouTube does not share this number
                     "duration": parse_duration(v.get("contentDetails", {}).get("duration", "")),
                     "category": cat,
                     "regions": [region],
                 }
+    return list(items.values())
+
+
+def first_int(d: dict, *keys: str) -> int | None:
+    for k in keys:
+        v = d.get(k)
+        if isinstance(v, (int, float)) and v >= 0:
+            return int(v)
+    return None
+
+
+def fetch_instagram(token: str) -> list[dict]:
+    """Trending reels per hashtag through Apify's Instagram Hashtag Scraper (free plan: $5 usage a month)."""
+    url = f"https://api.apify.com/v2/acts/{APIFY_ACTOR}/run-sync-get-dataset-items"
+    body = {"hashtags": INSTAGRAM_HASHTAGS, "resultsType": "reels", "resultsLimit": INSTAGRAM_PER_TAG}
+    try:
+        r = requests.post(url, params={"token": token}, json=body, timeout=300)
+        r.raise_for_status()
+        rows = r.json()
+    except (requests.RequestException, ValueError) as e:
+        log(f"  Instagram: fejl ({e.__class__.__name__}), springer over")
+        return []
+    items: dict[str, dict] = {}
+    for p in rows if isinstance(rows, list) else []:
+        code = p.get("shortCode") or p.get("code")
+        if not code or code in items or p.get("error"):
+            continue
+        caption = (p.get("caption") or "").strip()
+        ts = p.get("timestamp") or ""
+        if isinstance(ts, (int, float)):
+            ts = datetime.fromtimestamp(ts, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        items[code] = {
+            "id": f"ig_{code}",
+            "video_id": code,
+            "platform": "instagram",
+            "url": p.get("url") or f"https://www.instagram.com/reel/{code}/",
+            "title": (caption.splitlines() or [""])[0][:120],
+            "description": caption,
+            "tags": p.get("hashtags") or [],
+            "channel": p.get("ownerUsername") or p.get("ownerFullName") or "",
+            "channel_id": str(p.get("ownerId") or p.get("ownerUsername") or ""),
+            "published_at": ts,
+            "thumbnail": p.get("displayUrl") or "",
+            "views": first_int(p, "videoPlayCount", "videoViewCount", "playsCount", "viewsCount") or 0,
+            "likes": first_int(p, "likesCount") or 0,
+            "comments": first_int(p, "commentsCount") or 0,
+            "shares": first_int(p, "sharesCount", "reshareCount", "sharesCount"),
+            "duration": int(p.get("videoDuration") or 0),
+            "category": "",
+            "regions": [],
+        }
+    log(f"  Instagram: {len(items)} reels fra {len(INSTAGRAM_HASHTAGS)} hashtags")
     return list(items.values())
 
 
@@ -266,15 +326,21 @@ def mock_items() -> list[dict]:
          "Andefamilien får hjælp over vejen", "Trafikken venter tålmodigt på de små.", 9),
         ("Puppy learns to sit in 3 days", "Paws & Smiles", 5, 300_000, "puppy training",
          "Hvalpen lærer at sidde", "Lidt tålmodighed og mange godbidder.", 7),
+        ("IG: golden retriever meets snow for the first time", "@sunnygolden", 2, 2_700_000, "dog first snow",
+         "Hunden der møder sne for første gang", "Ren glæde i hvert eneste hop.", 10),
+        ("IG: tiny kitchen, perfect pancake flip", "@morgenmad", 3, 950_000, "pancake flip",
+         "Den perfekte pandekagevending", "Et lille køkken og en stor sejr.", 8),
+        ("IG: grandpa learns the trending dance", "@farfardanser", 1, 1_600_000, "grandpa trending dance",
+         "Farfar lærer ugens dans", "Han har styr på trinene, og hele familien griner.", 9),
     ]
     items = []
     for i, (title, channel, days, views, trend, tda, nda, score) in enumerate(samples):
         items.append({
             "id": f"mock_{i}",
             "video_id": "",
-            "platform": "youtube",
+            "platform": "instagram" if title.startswith("IG: ") else "youtube",
             "url": "",
-            "title": title,
+            "title": title.removeprefix("IG: "),
             "description": "",
             "tags": [],
             "channel": channel,
@@ -283,6 +349,8 @@ def mock_items() -> list[dict]:
             "thumbnail": "",
             "views": views,
             "likes": views // 30,
+            "comments": views // 900,
+            "shares": views // 200 if title.startswith("IG: ") else None,
             "duration": 60 + i * 7,
             "category": "24",
             "regions": ["DK"],
@@ -357,16 +425,20 @@ def select_fair(items: list[dict], stats: Counter) -> list[dict]:
     for it in items:
         if len(chosen) >= MAX_ITEMS:
             stats["cut_max_items"] += 1
+            it["status"] = "ikke plads i feedet"
             continue
         creator = (it["platform"], it["channel_id"] or it["channel"])
         if per_creator[creator] >= MAX_PER_CREATOR:
             stats["cut_max_per_creator"] += 1
+            it["status"] = "max 2 pr. skaber"
             continue
         if per_platform[it["platform"]] >= platform_cap:
             stats["cut_platform_share"] += 1
+            it["status"] = "max 40% pr. platform"
             continue
         per_creator[creator] += 1
         per_platform[it["platform"]] += 1
+        it["status"] = "vist i feedet"
         chosen.append(it)
     return chosen
 
@@ -388,6 +460,7 @@ def public_item(it: dict) -> dict:
         "original_title": it["title"],
         "note": it["note_da"],
         "creator": it["channel"],
+        "views": it["views"],
         "thumbnail": it["thumbnail"],
         "published_at": it["published_at"],
         "duration": it["duration"],
@@ -405,11 +478,19 @@ def run(mock: bool) -> dict:
         raw = mock_items()
         log(f"  Mock: {len(raw)} eksempelvideoer")
     else:
-        key = os.environ.get("YOUTUBE_API_KEY")
-        if not key:
-            sys.exit("YOUTUBE_API_KEY mangler. Brug --mock for at teste uden nøgler.")
-        raw = fetch_youtube(key)
+        yt_key = os.environ.get("YOUTUBE_API_KEY")
+        apify_token = os.environ.get("APIFY_TOKEN")
+        if not yt_key and not apify_token:
+            sys.exit("Ingen kilder: sæt YOUTUBE_API_KEY og/eller APIFY_TOKEN. Brug --mock for at teste uden nøgler.")
+        raw = []
+        if yt_key:
+            raw += fetch_youtube(yt_key)
+        if apify_token:
+            raw += fetch_instagram(apify_token)
     stats["fetched"] = len(raw)
+    for it in raw:
+        stats[f"fetched_{it['platform']}"] += 1
+        it["status"] = ""
 
     cutoff = now - timedelta(days=WINDOW_DAYS)
     fresh = []
@@ -422,6 +503,7 @@ def run(mock: bool) -> dict:
             fresh.append(it)
         else:
             stats["rejected_too_old"] += 1
+            it["status"] = "ældre end 7 dage"
     log(f"  {len(fresh)} fra de sidste {WINDOW_DAYS} dage")
 
     log("2. Vibe check")
@@ -438,12 +520,17 @@ def run(mock: bool) -> dict:
         v = verdicts.get(it["id"])
         if not v:
             stats["rejected_no_verdict"] += 1
+            it["status"] = "ikke vurderet"
             continue
         if not v.get("keep"):
             stats[f"rejected_{v.get('reason') or 'other'}"] += 1
+            it["status"] = f"afvist: {v.get('reason') or 'other'}"
+            it["vibe_score"] = int(v.get("vibe_score", 0) or 0)
             continue
         if int(v.get("vibe_score", 0)) < MIN_SCORE:
             stats["rejected_low_score"] += 1
+            it["status"] = "for lav vibe score"
+            it["vibe_score"] = int(v.get("vibe_score", 0) or 0)
             continue
         it.update({
             "vibe_score": int(v["vibe_score"]),
@@ -464,6 +551,8 @@ def run(mock: bool) -> dict:
         top = group[0]
         top["also_seen"] = len(group) - 1
         stats["merged_repeats"] += len(group) - 1
+        for dup in group[1:]:
+            dup["status"] = "gentagelse af samme trend"
         best.append(top)
     chosen = select_fair(best, stats)
     stats["shown"] = len(chosen)
@@ -471,6 +560,8 @@ def run(mock: bool) -> dict:
     return {
         "generated_at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
         "mock": mock,
+        "sheet": SHEET_NAME,
+        "_rows": raw,
         "sections": [
             {"id": sid, "label": label, "items": [public_item(it) for it in chosen]}
             for sid, label in SECTIONS.items()
@@ -487,6 +578,7 @@ def main() -> None:
     args = ap.parse_args()
 
     feed = run(args.mock)
+    rows = feed.pop("_rows")
     s = feed["stats"]
 
     log("4. Resultat")
@@ -507,6 +599,34 @@ def main() -> None:
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(feed, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     log(f"Gemt i {out}")
+    sheet = out.parent / SHEET_NAME
+    write_sheet(rows, sheet)
+    log(f"Excel-ark gemt i {sheet}")
+
+
+SHEET_COLUMNS = [
+    ("Platform", "platform"), ("Titel", "title"), ("Skaber", "channel"), ("Visninger", "views"),
+    ("Likes", "likes"), ("Kommentarer", "comments"), ("Delinger", "shares"), ("Udgivet", "published_at"),
+    ("Vibe score", "vibe_score"), ("Status", "status"), ("Link", "url"),
+]
+
+
+def write_sheet(rows: list[dict], path: Path) -> None:
+    """All fetched videos, most viewed first. Semicolons and a BOM so Danish Excel opens it directly."""
+    rows = sorted(rows, key=lambda r: r.get("views") or 0, reverse=True)
+    with path.open("w", encoding="utf-8-sig", newline="") as f:
+        w = csv.writer(f, delimiter=";")
+        w.writerow([c for c, _ in SHEET_COLUMNS])
+        for r in rows:
+            out = []
+            for _, key in SHEET_COLUMNS:
+                v = r.get(key)
+                if key == "published_at" and v:
+                    v = str(v)[:10]
+                if key == "platform":
+                    v = {"youtube": "YouTube", "instagram": "Instagram"}.get(v, v)
+                out.append("" if v is None else v)
+            w.writerow(out)
 
 
 if __name__ == "__main__":

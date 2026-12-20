@@ -10,6 +10,14 @@
     weekend: { label: "Weekendidéer",        glyph: "☀", cls: "t-weekend" },
   };
 
+  const PLATFORMS = { youtube: "YouTube", instagram: "Instagram" };
+
+  function embedUrl(item) {
+    const id = encodeURIComponent(item.video_id);
+    if (item.platform === "instagram") return `https://www.instagram.com/reel/${id}/embed/`;
+    return `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0`;
+  }
+
   // Likes, saves and hides live only in this browser.
   const STORE_KEY = "goodvibes.v1";
   const store = load();
@@ -93,13 +101,17 @@
     const node = template.content.firstElementChild.cloneNode(true);
     node.classList.add(theme.cls);
     const img = node.querySelector("img");
-    if (item.thumbnail) img.src = item.thumbnail; else img.remove();
+    if (item.thumbnail) {
+      img.referrerPolicy = "no-referrer";
+      img.addEventListener("error", () => img.remove());
+      img.src = item.thumbnail;
+    } else img.remove();
     node.querySelector(".tag").textContent = `${theme.glyph} ${theme.label}`;
     node.querySelector(".card-title").textContent = item.title;
     const note = node.querySelector(".card-note");
     if (item.note) note.textContent = item.note; else note.remove();
     node.querySelector(".card-meta").textContent =
-      [daysAgo(item.published_at), duration(item.duration)].filter(Boolean).join(" · ");
+      [PLATFORMS[item.platform], daysAgo(item.published_at), duration(item.duration)].filter(Boolean).join(" · ");
 
     const like = node.querySelector(".like");
     const save = node.querySelector(".save");
@@ -160,16 +172,18 @@
     $("player-note").textContent = item.note || "";
     const frame = $("player-frame");
     frame.replaceChildren();
+    frame.dataset.platform = item.platform || "youtube";
     const link = $("player-link");
     if (item.video_id) {
       const iframe = document.createElement("iframe");
-      iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(item.video_id)}?autoplay=1&rel=0`;
+      iframe.src = embedUrl(item);
       iframe.title = item.title;
       iframe.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
       iframe.allowFullscreen = true;
       frame.append(iframe);
       frame.hidden = false;
       link.href = item.url;
+      link.textContent = `Åbn på ${PLATFORMS[item.platform] || "nettet"}`;
       link.hidden = false;
     } else {
       frame.hidden = true;
@@ -201,6 +215,11 @@
         (s.items || []).map((i) => ({ ...i, section: i.section || s.id })));
       const updated = formatDate(feed.generated_at);
       $("updated").textContent = updated ? `Opdateret ${updated}` : "";
+      if (feed.sheet) {
+        const a = $("sheet-link");
+        a.href = feed.sheet;
+        a.hidden = false;
+      }
     } catch {
       items = [];
       $("updated").textContent = "Feedet kunne ikke hentes. Prøv igen om lidt.";
