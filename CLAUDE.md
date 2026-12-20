@@ -34,7 +34,7 @@ A category appears in the app only when it has posts that week. New categories a
 
 ## Source
 
-Instagram through Apify (`apify/instagram-scraper`, `resultsType: posts`): this week's reels, photos and carousels from each account in `pipeline/accounts.txt`, up to 10 per account, pinned posts skipped. Apify Free plan: $5 usage a month, about $2.60 per 1,000 posts, so keep accounts x 10 under about 400 a week (about 40 accounts). Wrong usernames show up in the log as `Apify: not_found`; remove them.
+Instagram through Apify (`apify/instagram-scraper`, `resultsType: posts`): this week's reels, photos and carousels from each account in `pipeline/accounts.txt`, up to 10 per account, pinned posts skipped. Apify Free plan: $5 usage a month, about $2.60 per 1,000 posts, so keep accounts x 10 under about 400 a week (about 40 accounts). Wrong usernames show up in the log as `Apify: not_found`; remove them. Age-restricted profiles (`Restricted profile` in the log) can't be read by that scraper, so their reels are fetched with `apify/instagram-reel-scraper` instead.
 
 What Instagram allows, as of December 2026: no official API for trending content or for other people's view or share counts. Meta's official API gives only likes and comments for hashtags and needs a Business account, a Facebook page and a developer app. Views come only from scraping (Apify), which is against Instagram's terms and may break; the user accepted that. Hashtags were tried and dropped: they returned old top posts. If a run fetches nothing, it exits with an error, commits nothing, and last week's edition stays online.
 
@@ -57,7 +57,7 @@ Secrets in GitHub Actions: `APIFY_TOKEN`, `GEMINI_API_KEY`. Optional variable: `
 
 ## Selection rules
 
-Keep only posts from the last 7 days. Vibe check in batches of 20 with a rule per category; show a post only if `keep` is true and `vibe_score` is 7 or more. The score means: for satire, how funny and clever; for mode, how inspiring; for opskrifter, how much you want to make it; for spisesteder, how much you want to go there; for videos, how warm and joyful. The title is the post's own Instagram caption, verbatim, with the trailing hashtag block removed. No AI summary, no note, no subtitle.
+Keep only posts from the last 7 days. Vibe check in batches of 20 with a rule per category; show a post only if `keep` is true and `vibe_score` is 7 or more. The score means: for satire, how funny and clever; for mode, how inspiring; for opskrifter, how much you want to make it; for spisesteder, how much you want to go there; for videos, how warm and joyful. Gemini also names the section a post fits best, so a fashion creator's recipe moves to opskrifter; posts that fit no section are rejected as `wrong_section`. The title is the post's own Instagram caption, verbatim, with the trailing hashtag block removed. No AI summary, no note, no subtitle.
 
 Reject everywhere: news footage, tragedy, accidents, violence, rage-bait, mean pranks, toxic arguments, harassment, celebrity drama, pure ads and giveaways, clickbait, sexual content. Tagged or invited content is fine when the post is really about the style, place or food. When unsure, reject.
 

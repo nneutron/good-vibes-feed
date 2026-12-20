@@ -52,6 +52,8 @@ GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.1-flash-lite")
 ACCOUNTS_FILE = Path(__file__).resolve().parent / "accounts.txt"
 INSTAGRAM_PER_ACCOUNT = int(os.environ.get("INSTAGRAM_PER_ACCOUNT", "10"))
 APIFY_ACTOR = os.environ.get("APIFY_ACTOR", "apify~instagram-scraper")
+# Some profiles (age-restricted) can't be read by the main scraper; the reel scraper still gets their reels.
+APIFY_REEL_ACTOR = os.environ.get("APIFY_REEL_ACTOR", "apify~instagram-reel-scraper")
 
 # YouTube (off unless YOUTUBE_API_KEY is set)
 REGIONS = env_list("REGIONS", "DK,US,GB")
@@ -126,8 +128,11 @@ For every item return:
 - vibe_score: 0-10, how good it is for its section. Satire: how funny and clever. Mode: how
   inspiring the style is. Opskrifter: how much you want to make it. Spisesteder: how much you want
   to go there. Videos: how warm and joyful. Give 7 or more only if you would happily recommend it.
+- section: the section id the post fits best (satire, mode, opskrifter, spisesteder), or "none".
+  Creators post across topics: a fashion creator's recipe fits opskrifter, a food blogger's
+  restaurant visit fits spisesteder. Judge keep and vibe_score for that best section.
 - reason: if rejected, one of: politics, news, tragedy, accident, violence, rage_bait, mean_prank,
-  toxic, celebrity_drama, ad, clickbait, sexual, wrong_section, unsure, other. If kept: "ok".
+  toxic, celebrity_drama, ad, clickbait, sexual, wrong_section (fits no section), unsure, other. If kept: "ok".
 - trend: a short lowercase English key naming the trend, meme, dish or place, so that copies of the
   same viral clip or the same trend get the same key (e.g. "dog learns to wave")
 
@@ -142,10 +147,11 @@ VIBE_SCHEMA = {
             "id": {"type": "STRING"},
             "keep": {"type": "BOOLEAN"},
             "vibe_score": {"type": "INTEGER"},
+            "section": {"type": "STRING", "enum": ["satire", "mode", "opskrifter", "spisesteder", "none"]},
             "reason": {"type": "STRING"},
             "trend": {"type": "STRING"},
         },
-        "required": ["id", "keep", "vibe_score", "reason", "trend"],
+        "required": ["id", "keep", "vibe_score", "section", "reason", "trend"],
     },
 }
 
@@ -294,23 +300,8 @@ def section_for(post: dict, sections: dict[str, str]) -> str:
     return DEFAULT_SECTION
 
 
-def fetch_instagram(token: str) -> list[dict]:
-    """This week's reels, photos and carousels from the accounts in accounts.txt.
-
-    Free plan: $5 usage a month, roughly $2.30-2.70 per 1,000 posts, so keep
-    accounts x INSTAGRAM_PER_ACCOUNT under about 400 a week."""
-    sections = load_accounts()
-    if not sections:
-        log("  Instagram: pipeline/accounts.txt er tom, springer over")
-        return []
-    body = {
-        "directUrls": [f"https://www.instagram.com/{a}/" for a in sections],
-        "resultsType": "posts",
-        "resultsLimit": INSTAGRAM_PER_ACCOUNT,
-        "onlyPostsNewerThan": f"{WINDOW_DAYS} days",
-        "addParentData": False,
-    }
-    url = f"https://api.apify.com/v2/acts/{APIFY_ACTOR}/run-sync-get-dataset-items"
+def apify_run(actor: str, body: dict, token: str) -> list:
+    url = f"https://api.apify.com/v2/acts/{actor}/run-sync-get-dataset-items"
     try:
         r = requests.post(url, params={"token": token}, json=body, timeout=900)
         if r.status_code >= 400:
@@ -325,52 +316,96 @@ def fetch_instagram(token: str) -> list[dict]:
     except (requests.RequestException, ValueError) as e:
         log(f"  Instagram: fejl ({e.__class__.__name__}), springer over")
         return []
+    return rows if isinstance(rows, list) else []
+
+
+def username_of(source: str) -> str:
+    return re.sub(r"^https?://(www\.)?instagram\.com/", "", str(source or "")).strip("/").lstrip("@").lower()
+
+
+def parse_post(p: dict, sections: dict[str, str]) -> dict | None:
+    code = p.get("shortCode")
+    if not code or p.get("isPinned"):
+        return None
+    ptype = (p.get("type") or "").lower()
+    if ptype == "video" or p.get("videoUrl"):
+        kind, images = "video", []
+    elif ptype == "sidecar":
+        kind = "carousel"
+        images = [u for u in (p.get("images") or []) if isinstance(u, str)]
+        images = images or [c.get("displayUrl") for c in p.get("childPosts") or [] if c.get("displayUrl")]
+    else:
+        kind = "image"
+        images = [p["displayUrl"]] if p.get("displayUrl") else []
+    caption = p.get("caption") or ""
+    ts = p.get("timestamp") or ""
+    if isinstance(ts, (int, float)):
+        ts = datetime.fromtimestamp(ts, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return {
+        "id": f"ig_{code}",
+        "video_id": code,
+        "platform": "instagram",
+        "kind": kind,
+        "url": p.get("url") or f"https://www.instagram.com/p/{code}/",
+        "title": clean_caption(caption),
+        "description": caption,
+        "channel": p.get("ownerUsername") or username_of(p.get("inputUrl")),
+        "channel_id": str(p.get("ownerId") or p.get("ownerUsername") or ""),
+        "published_at": ts,
+        "thumbnail": p.get("displayUrl") or "",
+        "images": images[:10],
+        "video_url": p.get("videoUrl") or "",
+        "views": first_int(p, "videoPlayCount", "videoViewCount", "igPlayCount") or 0,
+        "likes": first_int(p, "likesCount") or 0,
+        "comments": first_int(p, "commentsCount") or 0,
+        "shares": first_int(p, "sharesCount", "reshareCount"),
+        "duration": int(p.get("videoDuration") or 0),
+        "section": section_for(p, sections),
+    }
+
+
+def fetch_instagram(token: str) -> list[dict]:
+    """This week's reels, photos and carousels from the accounts in accounts.txt.
+
+    Free plan: $5 usage a month, roughly $2.30-2.70 per 1,000 posts, so keep
+    accounts x INSTAGRAM_PER_ACCOUNT under about 400 a week."""
+    sections = load_accounts()
+    if not sections:
+        log("  Instagram: pipeline/accounts.txt er tom, springer over")
+        return []
+    rows = apify_run(APIFY_ACTOR, {
+        "directUrls": [f"https://www.instagram.com/{a}/" for a in sections],
+        "resultsType": "posts",
+        "resultsLimit": INSTAGRAM_PER_ACCOUNT,
+        "onlyPostsNewerThan": f"{WINDOW_DAYS} days",
+        "addParentData": False,
+    }, token)
+
+    restricted = []
+    for p in rows:
+        if isinstance(p, dict) and "restricted" in str(p.get("error", "")).lower():
+            name = username_of(p.get("inputUrl"))
+            if name in sections:
+                restricted.append(name)
+    if restricted:
+        log(f"  Henter reels fra begrænsede profiler med reel-scraperen: {', '.join(restricted)}")
+        rows += apify_run(APIFY_REEL_ACTOR, {
+            "username": restricted,
+            "resultsLimit": INSTAGRAM_PER_ACCOUNT,
+            "onlyPostsNewerThan": f"{WINDOW_DAYS} days",
+            "skipPinnedPosts": True,
+        }, token)
 
     items: dict[str, dict] = {}
-    for p in rows if isinstance(rows, list) else []:
+    for p in rows:
         if not isinstance(p, dict):
             continue
         if p.get("error"):
             log(f"  Apify: {p.get('error')} ({p.get('inputUrl') or ''})")
             continue
-        code = p.get("shortCode")
-        if not code or code in items or p.get("isPinned"):
-            continue
-        ptype = (p.get("type") or "").lower()
-        if ptype == "video" or p.get("videoUrl"):
-            kind, images = "video", []
-        elif ptype == "sidecar":
-            kind = "carousel"
-            images = [u for u in (p.get("images") or []) if isinstance(u, str)]
-            images = images or [c.get("displayUrl") for c in p.get("childPosts") or [] if c.get("displayUrl")]
-        else:
-            kind = "image"
-            images = [p["displayUrl"]] if p.get("displayUrl") else []
-        caption = p.get("caption") or ""
-        ts = p.get("timestamp") or ""
-        if isinstance(ts, (int, float)):
-            ts = datetime.fromtimestamp(ts, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-        items[code] = {
-            "id": f"ig_{code}",
-            "video_id": code,
-            "platform": "instagram",
-            "kind": kind,
-            "url": p.get("url") or f"https://www.instagram.com/p/{code}/",
-            "title": clean_caption(caption),
-            "description": caption,
-            "channel": p.get("ownerUsername") or "",
-            "channel_id": str(p.get("ownerId") or p.get("ownerUsername") or ""),
-            "published_at": ts,
-            "thumbnail": p.get("displayUrl") or "",
-            "images": images[:10],
-            "video_url": p.get("videoUrl") or "",
-            "views": first_int(p, "videoPlayCount", "videoViewCount", "igPlayCount") or 0,
-            "likes": first_int(p, "likesCount") or 0,
-            "comments": first_int(p, "commentsCount") or 0,
-            "shares": first_int(p, "sharesCount", "reshareCount"),
-            "duration": int(p.get("videoDuration") or 0),
-            "section": section_for(p, sections),
-        }
+        it = parse_post(p, sections)
+        if it and it["video_id"] not in items:
+            items[it["video_id"]] = it
     per_account = Counter(it["channel"].lower() for it in items.values())
     kinds = Counter(it["kind"] for it in items.values())
     quiet = [a for a in sections if a not in per_account]
@@ -681,6 +716,11 @@ def run(mock: bool, with_media: bool, media_folder: Path) -> dict:
             it["status"] = "ikke vurderet"
             continue
         it["vibe_score"] = int(v.get("vibe_score", 0) or 0)
+        best = v.get("section")
+        if best in SECTION_RULES and best != "videos" and best != it.get("section"):
+            # A fashion creator's recipe goes to Opskrifter, and so on.
+            stats["moved_section"] += 1
+            it["section"] = best
         if not v.get("keep"):
             stats[f"rejected_{v.get('reason') or 'other'}"] += 1
             it["status"] = f"afvist: {v.get('reason') or 'other'}"
