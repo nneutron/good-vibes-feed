@@ -1,26 +1,26 @@
-# Instagram-konti, som feedet henter nye reels fra. Én konto pr. linje.
+# Instagram-konti, som udgaven henter reels og opslag fra. Én konto pr. linje.
 # En linje som [satire] starter en kategori. Kontoerne under den hører til kategorien.
 # Du kan skrive brugernavnet eller hele linket til profilen. Linjer med # ignoreres.
 
 [satire]
 drp3
+skeptiske_bella
 detsortehul
 
 [mode]
+lunaklestrup
 ellakarberg
+karla_alajdi
+wilen_store
 rosa_hatting
-mathildeaugustadam
-marieheyman
-louise_holmskov
 thuatruong
 claraagerled
-annakirstine__
-fuminatsuji
+louise_holmskov
+
+[opskrifter]
+salatboden
 
 [spisesteder]
 albertkorvell
-matipichci
 dorthe.loves.food
-maria.halse
-marieworsaae
-cphgoodfood
+matipichci

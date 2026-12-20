@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: "0 5 * * 1"   # every Monday 05:00 UTC (06:00 Danish winter time)
   workflow_dispatch:
+    inputs:
+      discover:
+        description: "Find lignende konti i stedet for at lave en ny udgave"
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths:
@@ -33,7 +38,14 @@ jobs:
 
       - run: pip install -r pipeline/requirements.txt
 
+      - name: Find similar accounts
+        if: ${{ inputs.discover }}
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+        run: python pipeline/discover.py
+
       - name: Run pipeline
+        if: ${{ !inputs.discover }}
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
@@ -41,6 +53,7 @@ jobs:
         run: python pipeline/run.py
 
       - name: Commit feed.json and videoer.csv
+        if: ${{ !inputs.discover }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -54,7 +67,7 @@ jobs:
 
   deploy:
     needs: update-feed
-    if: always() && (needs.update-feed.result == 'success' || needs.update-feed.result == 'skipped')
+    if: always() && !inputs.discover && (needs.update-feed.result == 'success' || needs.update-feed.result == 'skipped')
     runs-on: ubuntu-latest
     environment:
       name: github-pages
