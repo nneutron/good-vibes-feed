@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-20T19:53:04Z",
+  "generated_at": "2026-12-21T05:53:58Z",
   "mock": false,
   "sheet": "videoer.csv",
   "sections": [
@@ -20,20 +20,6 @@
           "video": "media/ig_DhKiE1DBTTE.mp4",
           "published_at": "2026-12-20T09:00:06.000Z",
           "duration": 70
-        },
-        {
-          "id": "ig_DhH9KK_ontS",
-          "section": "satire",
-          "platform": "instagram",
-          "kind": "video",
-          "video_id": "",
-          "text": "Kort eller billet, tak!",
-          "creator": "drp3",
-          "cover": "media/ig_DhH9KK_ontS-cover.jpg",
-          "images": [],
-          "video": "media/ig_DhH9KK_ontS.mp4",
-          "published_at": "2026-12-19T09:01:27.000Z",
-          "duration": 95
         },
         {
           "id": "ig_DhIA1xllVzu",
@@ -95,6 +81,20 @@
           "video": "",
           "published_at": "2026-12-16T18:25:36.000Z",
           "duration": 0
+        },
+        {
+          "id": "ig_DhDxZQoBz8s",
+          "section": "satire",
+          "platform": "instagram",
+          "kind": "video",
+          "video_id": "",
+          "text": "Stor fed 0/10 for nærighed 😤\n\nTil gengæld 10/10 at se ‘Dragehjerter’ på DRTV (pssst der er finaleafsnit i morgen!!!)",
+          "creator": "drp3",
+          "cover": "media/ig_DhDxZQoBz8s-cover.jpg",
+          "images": [],
+          "video": "media/ig_DhDxZQoBz8s.mp4",
+          "published_at": "2026-12-17T18:00:06.000Z",
+          "duration": 45
         }
       ]
     },
@@ -128,6 +128,31 @@
           "duration": 0
         },
         {
+          "id": "ig_DhHzkfQDUh_",
+          "section": "mode",
+          "platform": "instagram",
+          "kind": "carousel",
+          "video_id": "",
+          "text": "December har været med fuld fart på herhjemme, så nu glæder jeg mig til at trække stikket og nyde vores lille julehjem ❤️",
+          "creator": "louise_holmskov",
+          "cover": "media/ig_DhHzkfQDUh_-cover.jpg",
+          "images": [
+            "media/ig_DhHzkfQDUh_-0.jpg",
+            "media/ig_DhHzkfQDUh_-1.jpg",
+            "media/ig_DhHzkfQDUh_-2.jpg",
+            "media/ig_DhHzkfQDUh_-3.jpg",
+            "media/ig_DhHzkfQDUh_-4.jpg",
+            "media/ig_DhHzkfQDUh_-5.jpg",
+            "media/ig_DhHzkfQDUh_-6.jpg",
+            "media/ig_DhHzkfQDUh_-7.jpg",
+            "media/ig_DhHzkfQDUh_-8.jpg",
+            "media/ig_DhHzkfQDUh_-9.jpg"
+          ],
+          "video": "",
+          "published_at": "2026-12-19T07:36:01.000Z",
+          "duration": 0
+        },
+        {
           "id": "ig_DhBPt5UDc_P",
           "section": "mode",
           "platform": "instagram",
@@ -149,20 +174,6 @@
           "duration": 0
         },
         {
-          "id": "ig_DhKa5vjNM8u",
-          "section": "mode",
-          "platform": "instagram",
-          "kind": "video",
-          "video_id": "",
-          "text": "Annonce @selected | Jeg elsker, at vi er i en tid, hvor der er anledning til at klæde sig ekstra fint på. Men jeg må også indrømme, at jeg ofte går efter noget, som er rart at have på, og hvor der er plads til at nyde julen. Med de her styles fra @selected behøver jeg ikke vælge mellem at være fin og at have det rart 🤍",
-          "creator": "louise_holmskov",
-          "cover": "media/ig_DhKa5vjNM8u-cover.jpg",
-          "images": [],
-          "video": "media/ig_DhKa5vjNM8u.mp4",
-          "published_at": "2026-12-20T07:58:56.000Z",
-          "duration": 12
-        },
-        {
           "id": "ig_DhB6x3OthZn",
           "section": "mode",
           "platform": "instagram",
@@ -177,6 +188,20 @@
           "duration": 13
         },
         {
+          "id": "ig_DhKa5vjNM8u",
+          "section": "mode",
+          "platform": "instagram",
+          "kind": "video",
+          "video_id": "",
+          "text": "Annonce @selected | Jeg elsker, at vi er i en tid, hvor der er anledning til at klæde sig ekstra fint på. Men jeg må også indrømme, at jeg ofte går efter noget, som er rart at have på, og hvor der er plads til at nyde julen. Med de her styles fra @selected behøver jeg ikke vælge mellem at være fin og at have det rart 🤍",
+          "creator": "louise_holmskov",
+          "cover": "media/ig_DhKa5vjNM8u-cover.jpg",
+          "images": [],
+          "video": "media/ig_DhKa5vjNM8u.mp4",
+          "published_at": "2026-12-20T07:58:56.000Z",
+          "duration": 12
+        },
+        {
           "id": "ig_Dg7W5TLtpLo",
           "section": "mode",
           "platform": "instagram",
@@ -189,31 +214,6 @@
           "video": "media/ig_Dg7W5TLtpLo.mp4",
           "published_at": "2026-12-14T11:38:14.000Z",
           "duration": 14
-        },
-        {
-          "id": "ig_DhIIx_DiNTu",
-          "section": "mode",
-          "platform": "instagram",
-          "kind": "carousel",
-          "video_id": "",
-          "text": "Postkort fra ørkenen 🏜️🔮🐘\nEt godt råd er virkelig værdifuldt. Gode guider er undervurderet. Der er ikke skorpioner alle steder - og mange ting, selv de store sving på vejene er markeret så du er forberedt. 🥹",
-          "creator": "amalienorstef",
-          "cover": "media/ig_DhIIx_DiNTu-cover.jpg",
-          "images": [
-            "media/ig_DhIIx_DiNTu-0.jpg",
-            "media/ig_DhIIx_DiNTu-1.jpg",
-            "media/ig_DhIIx_DiNTu-2.jpg",
-            "media/ig_DhIIx_DiNTu-3.jpg",
-            "media/ig_DhIIx_DiNTu-4.jpg",
-            "media/ig_DhIIx_DiNTu-5.jpg",
-            "media/ig_DhIIx_DiNTu-6.jpg",
-            "media/ig_DhIIx_DiNTu-7.jpg",
-            "media/ig_DhIIx_DiNTu-8.jpg",
-            "media/ig_DhIIx_DiNTu-9.jpg"
-          ],
-          "video": "",
-          "published_at": "2026-12-19T10:41:21.000Z",
-          "duration": 0
         }
       ]
     },
@@ -250,6 +250,20 @@
           "duration": 26
         },
         {
+          "id": "ig_DhIwCJsRuv1",
+          "section": "opskrifter",
+          "platform": "instagram",
+          "kind": "video",
+          "video_id": "",
+          "text": "Flanksteak med kartoffelpuré, svampe og rødvinssauce 🥂✨\nHar du fundet hovedretten til nytårsaften? 🤗\n\nDen her smager altså som noget, jeg ville bestille på en restaurant☺️ Saftig, pandestegt flanksteak, silkeblød kartoffelpuré med den skønneste nøddeagtige smag fra brunet smør og svampe🍄‍🟫. Og så selvfølgelig rødvinssauce og lidt lynsyltede bøgehatte på toppen 😍\n\nDu kan lave både puréen og saucen i god tid, så du ikke skal stå i køkkenet hele nytårsaften. Jeg bruger wagyu-flanksteak i videoen, men du kan sagtens bruge en almindelig flanksteak ❤️\n\nFind opskriften via linket på min profil, eller søg på “flanksteak” i appen og på hjemmesiden 🫶🏼",
+          "creator": "gourministeriet",
+          "cover": "media/ig_DhIwCJsRuv1-cover.jpg",
+          "images": [],
+          "video": "media/ig_DhIwCJsRuv1.mp4",
+          "published_at": "2026-12-19T16:25:35.000Z",
+          "duration": 27
+        },
+        {
           "id": "ig_DhLoZr4RJ8p",
           "section": "opskrifter",
           "platform": "instagram",
@@ -262,6 +276,20 @@
           "video": "media/ig_DhLoZr4RJ8p.mp4",
           "published_at": "2026-12-20T19:17:09.000Z",
           "duration": 14
+        },
+        {
+          "id": "ig_DhKzdB6RZp8",
+          "section": "opskrifter",
+          "platform": "instagram",
+          "kind": "video",
+          "video_id": "",
+          "text": "Citrontærte med bastognekiks og mascarponecreme 🍋✨\nEr bud på desserten til nytårsaften🥂\n\nJeg elsker en frisk, sød-syrlig dessert efter nytårsmiddagen🍋, og den her citrontærte er lige sådan én💛\nDen har en sprød, let krydret Bastognebund, blød, bagt citroncreme og luftig mascarponecreme på toppen. Lidt som en key lime pie, bare med citron 💛\n\nBag den gerne dagen før, så citroncremen får lov at sætte sig på køl natten over. Så skal du bare toppe med mascarponecremen inden servering 🤗\n\nFind opskriften via linket på min profil, eller søg på “citrontærte” i appen og på hjemmesiden 🫶🏼",
+          "creator": "gourministeriet",
+          "cover": "media/ig_DhKzdB6RZp8-cover.jpg",
+          "images": [],
+          "video": "media/ig_DhKzdB6RZp8.mp4",
+          "published_at": "2026-12-20T11:34:43.000Z",
+          "duration": 23
         },
         {
           "id": "ig_DhLPuOQx4jY",
@@ -278,6 +306,20 @@
           "duration": 13
         },
         {
+          "id": "ig_DhLj1sGBaI8",
+          "section": "opskrifter",
+          "platform": "instagram",
+          "kind": "video",
+          "video_id": "",
+          "text": "Hvorfor nøjes med at drikke boblerne nytårsaften, når man også kan spise dem? 🥂🪩\nVi er nået til den sidste servering i årets nytårsmenu, og efter en god middag elsker jeg at slutte af med noget friskt og let.\nDerfor har jeg lavet en champagnegranita med blød vaniljefløde, syrlig blodappelsin og sprøde marengsflager med et lille drys guld. Det er jo nytårsaften! 🤭✨\nOg selvfølgelig kan næsten hele desserten laves dagen før.\n\nChampagnegranita med vaniljefløde, blodappelsin og sprød marengs\n6 personer · 35 minutters aktiv tid · Mindst 6 timer på frost\nChampagnegranita\n375 ml tørre bobler evt rosé (det behøver ikke være en dyr champagne)\n1¼ dl vand\n50 g sukker\n1 spsk friskpresset citronsaft\nMarengsflager\n2 æggehvider\n80 g sukker\nSpiseligt guldstøv\nVaniljefløde og topping\n3 dl piskefløde\n1 vaniljestang\n2 tsk sukker\n2 blodappelsiner, røde appelsiner eller grapefrugter\nSådan gør du\n1. Varm vand og sukker op, til sukkeret er opløst. Afkøl lagen helt, og rør den sammen med bobler og citronsaft. Hæld blandingen i et bredt, lavt fad, gerne af metal, og sæt på frost.\n2. Efter 1-2 timer skrabes de frosne kanter ind mod midten med en gaffel. Gentag hver 45.-60. minut, til du har løse iskrystaller. Dæk til, og opbevar på frost.\n3. Pisk æggehviderne skummende, og tilsæt sukkeret lidt ad gangen. Pisk marengsen blank og fast. Stryg den tyndt ud på bagepapir, og bag ved 100 grader alm. ovn i ca. 75 minutter, til den er tør. Afkøl, drys med guldstøv, og bræk i flager.\n4. Gnid vaniljekornene sammen med sukkeret, og pisk med fløden til et blødt skum. Skær appelsinerne i fileter.\n5. Fordel vaniljefløden i afkølede glas, top med granita, og pynt med blodappelsin og marengsflager.\nDagen før kan du lave granitaen, bage marengsen og skære appelsinerne i fileter.\nAlkoholfri? Brug mousserende vin med 0,0 % alkohol, og reducér evt. sukkermængden til 35 g.\nHele opskriften finder du også på matildesmad.dk 🤍\nOg husk, at jeg lige efter jul deler den komplette nytårsguide med indkøbsliste, forberedelser og tidsplan, så I kan gå årets sidste aften i møde med ro i maven! 🫶🏻",
+          "creator": "matildesmad",
+          "cover": "media/ig_DhLj1sGBaI8-cover.jpg",
+          "images": [],
+          "video": "media/ig_DhLj1sGBaI8.mp4",
+          "published_at": "2026-12-20T18:35:06.000Z",
+          "duration": 31
+        },
+        {
           "id": "ig_DhJAfOYRq6L",
           "section": "opskrifter",
           "platform": "instagram",
@@ -292,18 +334,18 @@
           "duration": 17
         },
         {
-          "id": "ig_DhIl1EfIv1B",
+          "id": "ig_DhHoNuOiKPy",
           "section": "opskrifter",
           "platform": "instagram",
           "kind": "video",
           "video_id": "",
-          "text": "KNUSTE KARTOFLER MED LAKS 🥔🐟 vi, @frederikkewaerens & @marialottesdk giver her vores bud på endnu en nem appetizer/snack! Prøv den til julefrokosten eller til nytår!! Snup opskriften herunder.\n\nKnuste kartofler, 12 stk.\n12 stk. mellemstore kartofler\nOlie, til pensling\n\nLaksefyld\n200 g flødeost\n0,5 stk. dildbundt, finthakket\n0,5 stk. purløgsbundt, finthakket\n0,5 stk. citron, saft og fintrevet skal heraf\n0,5 stk. æble, i små tern\n100 g røget laks\n125 g varmrøget laks\nSalt/friskkværnet peber\n\nDesuden\nPeberrod, fintrevet\nFrisk dild\nFintrevet citronskal\n\n1. Kog kartofler i let saltet vand, i ca. 15 minutter, eller til de er møre – de skal kunne knuses.\n2. Tænd ovnen på 200 C varmluft.\n3. Pensl bunden af et glas med olie og tryk kartoflerne flade på en bageplade beklædt med bagepapir.\n4. Bag kartoflerne ca. i 35 minutter. Lad dem afkøle.\n5. Vend flødeost med finhakket dild og purløg, citronskal og saft samt æbletern. Skær røget laks i små tern og pluk varmrøget laks i mindre stykker og vend det i flødeostblandingen. Smag til med salt og peber (hold lidt igen med salten, da laksen er salt).\n6. Anret på de knuste kartofler og top med revet peberrod, frisk dild og fintrevet citronskal. Velbekomme!",
-          "creator": "marialottesdk",
-          "cover": "media/ig_DhIl1EfIv1B-cover.jpg",
+          "text": "💚 BEDSTE WALDORFSALAT! For mig er dette den bedste waldorfsalat, man kan få!\n\nJeg laver den uden cremefraiche og med revet æble i stedet for æble i tern - det gør efter min mening salaten mere delikat.\n\nSådan er jeg vokset op med den salat. Som barn var det en af mine favoritsalater. Det er den fortsat. Måske kan den også blive din?\n\nJeg har hørt fra flere, der normalt ikke bryder sig om waldorf, men som kan lide netop denne variation…\n\n💫 Salaten passer godt til fx:\n\nJulemiddagen 🎄\nVildt og retter med kraftige saucer.\nDen vil også være dejlig til en ovnstegt kylling.\n\n🌱 Jeg topper den med vindruer, valnødder og de fineste spiraler af bladselleri.\nDu får råd og tips til det hele under opskriften.\n\nLyder det som en salat for dig?\n\n👉🏼 Sådan får du opskriften:\nLike gerne opslaget ♥️ og skriv ‘link’ eller ‘ja tak’ i kommentarfeltet.\nSå sender jeg salatopskriften til din indbakke (her på Instagram) 💌\n\nTil indkøbslisten 🛒:\n\n💚 Bladselleri\n💚 Vindruer\n💚 Æbler\n💚 Valnødder\n💚 Mayonnaise\n💚 Citronsaft\n💚 Piskefløde\n💚 Salt\n\n👉🏼 Følg @salatboden og få inspiration til nye salatopskrifter 🥬\n\nGod fornøjelse og rigtig glædelig jul!\nKh Dominique 🥰",
+          "creator": "salatboden",
+          "cover": "media/ig_DhHoNuOiKPy-cover.jpg",
           "images": [],
-          "video": "media/ig_DhIl1EfIv1B.mp4",
-          "published_at": "2026-12-19T14:57:56.000Z",
-          "duration": 13
+          "video": "media/ig_DhHoNuOiKPy.mp4",
+          "published_at": "2026-12-19T05:58:43.000Z",
+          "duration": 26
         },
         {
           "id": "ig_DhKukwiNKXh",
@@ -320,18 +362,18 @@
           "duration": 47
         },
         {
-          "id": "ig_DhHwslLxFMm",
+          "id": "ig_DhIl1EfIv1B",
           "section": "opskrifter",
           "platform": "instagram",
           "kind": "video",
           "video_id": "",
-          "text": "Sprøde appelsinsnitter med mørk chokolade 🍊🤎 De her skal altså på småkagefadet til jul 🎄\n\nFriskrevet appelsinskal, små stykker mørk chokolade og den skønneste karamelsmag fra brun farin og sirup🤎 Og duften, når de kommer ud af ovnen … den er altså svær at slå 🥰\n\nDet er så nemt julebag. Du bager dejen i stænger og skærer dem i snitter, mens de stadig er varme. Så bliver de dejligt sprøde, når de køler af. Hvis de altså når så langt 🤭\n\nFind opskriften via linket på min profil, eller søg på “appelsinsnitter” i appen og på hjemmesiden📲",
-          "creator": "gourministeriet",
-          "cover": "media/ig_DhHwslLxFMm-cover.jpg",
+          "text": "KNUSTE KARTOFLER MED LAKS 🥔🐟 vi, @frederikkewaerens & @marialottesdk giver her vores bud på endnu en nem appetizer/snack! Prøv den til julefrokosten eller til nytår!! Snup opskriften herunder.\n\nKnuste kartofler, 12 stk.\n12 stk. mellemstore kartofler\nOlie, til pensling\n\nLaksefyld\n200 g flødeost\n0,5 stk. dildbundt, finthakket\n0,5 stk. purløgsbundt, finthakket\n0,5 stk. citron, saft og fintrevet skal heraf\n0,5 stk. æble, i små tern\n100 g røget laks\n125 g varmrøget laks\nSalt/friskkværnet peber\n\nDesuden\nPeberrod, fintrevet\nFrisk dild\nFintrevet citronskal\n\n1. Kog kartofler i let saltet vand, i ca. 15 minutter, eller til de er møre – de skal kunne knuses.\n2. Tænd ovnen på 200 C varmluft.\n3. Pensl bunden af et glas med olie og tryk kartoflerne flade på en bageplade beklædt med bagepapir.\n4. Bag kartoflerne ca. i 35 minutter. Lad dem afkøle.\n5. Vend flødeost med finhakket dild og purløg, citronskal og saft samt æbletern. Skær røget laks i små tern og pluk varmrøget laks i mindre stykker og vend det i flødeostblandingen. Smag til med salt og peber (hold lidt igen med salten, da laksen er salt).\n6. Anret på de knuste kartofler og top med revet peberrod, frisk dild og fintrevet citronskal. Velbekomme!",
+          "creator": "marialottesdk",
+          "cover": "media/ig_DhIl1EfIv1B-cover.jpg",
           "images": [],
-          "video": "media/ig_DhHwslLxFMm.mp4",
-          "published_at": "2026-12-19T07:13:09.000Z",
-          "duration": 27
+          "video": "media/ig_DhIl1EfIv1B.mp4",
+          "published_at": "2026-12-19T14:57:56.000Z",
+          "duration": 13
         },
         {
           "id": "ig_DhAyYRfNoSF",
@@ -348,6 +390,20 @@
           "duration": 22
         },
         {
+          "id": "ig_DhBQDEuhAyk",
+          "section": "opskrifter",
+          "platform": "instagram",
+          "kind": "video",
+          "video_id": "",
+          "text": "En nytårsforret, der både ser ud og smager af langt mere arbejde, end der egentlig ligger bag! 🥂🪩\n\nTil årets nytårsmenu har jeg lavet en salt fortolkning af den franske klassiker mille-feuille med sprød butterdej, smørvendt jomfruhummer, citroncreme og små tern af syltet æble.\n\nOg det bedste? Stort set alt kan forberedes dagen før, så du også selv kan være gæst til din egen middag! 🫶🏻\n\nSalt mille-feuille med jomfruhummer, citroncreme og syltet æble\n\n6 personer · Ca. 1 time\n\nButterdejsringe\n1 rulle butterdej, ca. 275 g\n\nCitron- og purløgscreme\n200 g naturel flødeost\n50 g creme fraiche 38 %\n2 tsk fintrevet citronskal\n2 tsk citronsaft\n1 spsk finthakket purløg\nSalt og peber\n\nLynsyltet æble\n½ Granny Smith-æble\n2 spsk æblecidereddike\n2 spsk vand\n1 spsk sukker\n1 nip salt\n\nSmørvendt jomfruhummer\n250 g kogt jomfruhummer med skal\n20 g smør\n1 tsk citronsaft\n1 nip salt\n\nPynt\nPurløg, citronskal og sprøde butterdejsflager\n\nSådan gør du\n\n1. Udstik 12 cirkler på 7 cm af butterdejen, og udstik midten med en udstikker på 3 cm. Brug evt. glas. Bag ringene mellem to ark bagepapir og to bageplader ved 200 grader alm. ovn i ca. 10 minutter, til de er gyldne. Afkøl på en rist.\n2. Rør eddike, vand, sukker og salt sammen. Skær æblet i bittesmå tern, og lad dem trække i lagen i mindst 15 minutter.\n3. Rør alle ingredienserne til cremen sammen, og kom den på en sprøjtepose med rund tylle. Stil på køl.\n4. Pil jomfruhummerne, og skær kødet i mindre stykker. Smelt smørret, tag gryden af varmen, tilsæt citron og salt, og vend hummeren heri.\n5. Sprøjt fire toppe creme på hver butterdejsring, og fordel jomfruhummer og afdryppede æbletern imellem. Læg endnu en ring ovenpå, og gentag. Pynt med purløg, citronskal og flager af det bagte butterdejsafskær.\n\nDagen før kan du bage butterdejsringene, sylte æblerne, klargøre jomfruhummerne og lave cremen.\n\nHele opskriften med mine tips til forberedelse og opbevaring finder du også på matildesmad.dk 🤍\n\nGem opskriften, og følg med, når jeg deler hovedretten til årets nytårsmenu! 🥂",
+          "creator": "matildesmad",
+          "cover": "media/ig_DhBQDEuhAyk-cover.jpg",
+          "images": [],
+          "video": "media/ig_DhBQDEuhAyk.mp4",
+          "published_at": "2026-12-16T18:30:05.000Z",
+          "duration": 25
+        },
+        {
           "id": "ig_Dg-NO30tXtj",
           "section": "opskrifter",
           "platform": "instagram",
@@ -362,34 +418,6 @@
           "duration": 24
         },
         {
-          "id": "ig_DhGBYEWNXGM",
-          "section": "opskrifter",
-          "platform": "instagram",
-          "kind": "video",
-          "video_id": "",
-          "text": "Hvordan ville DU beskrive den følelse?✨🍄‍🟫😍\n\nI går var jeg på skovtur med @mallemedkurven og vi fandt mange fine ting✨ Både tragtkantareller og østershatte en uge inden juleaften🧺🎄♥️",
-          "creator": "sankesnilde",
-          "cover": "media/ig_DhGBYEWNXGM-cover.jpg",
-          "images": [],
-          "video": "media/ig_DhGBYEWNXGM.mp4",
-          "published_at": "2026-12-18T15:00:05.000Z",
-          "duration": 23
-        },
-        {
-          "id": "ig_Dg9v7c7NZIV",
-          "section": "opskrifter",
-          "platform": "instagram",
-          "kind": "video",
-          "video_id": "",
-          "text": "GRANSNURRER🌲✨❄️\n\nForestil dig en blanding af klassiske luciaboller og snaskede kanelsnegle med smag af vinterskov og den smukkeste grønne frosting, helt uden farvestoffer💚\n\nADVARSEL: De er stærkt vanedannende! Når først du har smagt dem, får du lyst til at fylde dit lager med gran!🤤\n\nOpskrift til 10-12 stk.\n\nDEJ:\n• 600 g hvedemel\n• 300 g sødmælk\n• ½ pakke tørgær\n• 0,5 g safran\n• 75 g sukker\n• 1 æg + 1 æggeblomme\n• 80 g blødt smør\n• 7 g salt\n\nGRANREMONCE:\n• 150 g blødt smør\n• 175 g brun farin\n• 1 spsk kanel\n• 1 spsk granpulver (se tidligere opslag)\n• ¼ tsk salt\n\nGRANFROSTING:\n• 100 g mascarpone\n• 40 g blødt smør\n• 35 g flormelis\n• 35 g gransukkerpulver (se opslag om granglasur)\n• 1 knivspids salt\n\nINDEN BAGNING:\n• 1 dl piskefløde\n\nFREMGANGSMÅDE:\n1. Lun mælken i en gryde. Mal safranen i en morter, og tilsæt den til mælken. Brug evt. lidt kogende vand til at få al safranen med. Afkøl til fingertemperatur, og opløs gæren heri.\n2. Kom mælkeblandingen og de øvrige ingredienser, undtagen smørret, i en røremaskine. Ælt i 1-2 min. Tilsæt smørret i små tern lidt ad gangen, og ælt videre i 8-12 min., til dejen er smidig. Tilsæt evt. lidt ekstra mel, hvis dejen er for våd.\n3. Lad dejen hæve tildækket i 60-90 min.\n4. Rør remoncen sammen.\n5. Rul dejen ud til ca. 40 × 50 cm, smør remoncen ud, og rul sammen til en lang pølse.\n6. Del rullen i 10-12 snegle med køkkensnor, så de bevarer deres runde form. Placér dem i et smurt fad, og efterhæv i 45-60 min.\n7. Hæld den lune fløde over og mellem snurrerne, så de bliver ekstra saftige og snaskede. Bag ved 175 °C alm. ovn i 25-30 min.\n8. Pisk smør, flormelis, gransukkerpulver og salt sammen. Vend mascarponen i, og fordel frostingen over de let afkølede snurrer.\n\n⚠️ Brug korrekt identificeret, usprøjtet gran og aldrig den giftige taks.\n\nGem opskriften, del den med din julebagemakker, og giv gerne et 💚, hvis du vil se mere vildt bagværk.\n\nFind mere inspiration med gran i mit biolink🌲✨",
-          "creator": "sankesnilde",
-          "cover": "media/ig_Dg9v7c7NZIV-cover.jpg",
-          "images": [],
-          "video": "media/ig_Dg9v7c7NZIV.mp4",
-          "published_at": "2026-12-15T09:53:00.000Z",
-          "duration": 32
-        },
-        {
           "id": "ig_Dg7_XaPtXrR",
           "section": "opskrifter",
           "platform": "instagram",
@@ -402,28 +430,6 @@
           "video": "media/ig_Dg7_XaPtXrR.mp4",
           "published_at": "2026-12-14T17:29:15.000Z",
           "duration": 26
-        },
-        {
-          "id": "ig_DhGC3TriL5y",
-          "section": "opskrifter",
-          "platform": "instagram",
-          "kind": "carousel",
-          "video_id": "",
-          "text": "Espresso Martini New Year’s Eve Cake ✨\n\nIf there’s one occasion to go all out on a festive cake, it’s New Year’s Eve!\nSo when I asked you guys what cake you’d like to bake for New Year’s, and several of you suggested a cocktail-inspired cake, I knew I had to make my version of the classic Espresso Martini, turned into an entremet 🤎\n\nI’ve served this cake at several parties now, and I have to say, it’s been getting sooo many compliments!\nSeveral people have told me it’s one of the best cakes I’ve ever made – and honestly, I think so too!\n\nWith intense espresso notes balanced by chocolate, caramel, and vanilla, the cake has a wonderful flavor balance and really does taste like an Espresso Martini 🍸 (The recipe also includes instructions for making an alcohol-free version)\n\nTo give the cake a festive NYE look, I’ve decorated it with shiny coffee- and mocha-colored mirror glazes, chocolate decoration, pearls, and spiral pattern of coffee beans as the centerpiece ✨\n\nIt’s truly the ultimate cake for coffee lovers and a festive way to welcome the new year!\n\nPsst: If you’d like to make this Espresso Martini Cake for New Year’s Eve, now is the perfect time to join my Recipe Membership!\nJoin before the price increase in January and lock in today’s price of €5/month or €50/year for as long as you remain a member.\n\nThe cake consists of:\n• Chocolate Cake with Kahlúa\n• Almond, Coffee & Caramel Crunch\n• Espresso French Buttercream\n• Espresso & Cream Cheese Ganache\n• Vanilla Caramel\n• Espresso Martini Mousse & Mousse Balls\n• Milk Chocolate & Caramel Chocolate Mirror Glazes\n\nFind the full recipe on my website via the link in bio 🤎",
-          "creator": "_louiselindberg",
-          "cover": "media/ig_DhGC3TriL5y-cover.jpg",
-          "images": [
-            "media/ig_DhGC3TriL5y-0.jpg",
-            "media/ig_DhGC3TriL5y-1.jpg",
-            "media/ig_DhGC3TriL5y-2.jpg",
-            "media/ig_DhGC3TriL5y-3.jpg",
-            "media/ig_DhGC3TriL5y-4.jpg",
-            "media/ig_DhGC3TriL5y-5.jpg",
-            "media/ig_DhGC3TriL5y-6.jpg"
-          ],
-          "video": "",
-          "published_at": "2026-12-18T15:11:10.000Z",
-          "duration": 0
         }
       ]
     },
@@ -477,17 +483,17 @@
     }
   ],
   "stats": {
-    "cut_max_per_creator": 2,
-    "cut_max_per_section": 12,
-    "cut_media_failed": 1,
+    "cut_max_per_creator": 4,
+    "cut_max_per_section": 18,
     "fetched": 77,
     "fetched_instagram": 77,
-    "merged_repeats": 8,
+    "merged_repeats": 2,
     "moved_section": 6,
-    "passed_vibe_check": 51,
-    "rejected_ad": 12,
+    "passed_vibe_check": 53,
+    "rejected_ad": 10,
+    "rejected_low_score": 2,
     "rejected_tragedy": 1,
-    "rejected_wrong_section": 13,
-    "shown": 28
+    "rejected_wrong_section": 11,
+    "shown": 29
   }
 }
